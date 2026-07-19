@@ -57,6 +57,7 @@ export interface SpeakingEvaluation {
     lexicalResource: number;
     grammaticalRange: number;
     pronunciation: number;
+    answerRelevance?: number;
   };
   generalFeedback: string;
   strengths: string[];
@@ -65,6 +66,7 @@ export interface SpeakingEvaluation {
   lexicalFeedback?: string;
   grammaticalFeedback?: string;
   pronunciationFeedback?: string;
+  answerRelevanceFeedback?: string;
 }
 
 export interface SavedRecording {

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { PenTool, CheckCircle, AlertTriangle, Sparkles, Send, Trash, FileText, ChevronRight, BookOpen, Clock, Award, Eye, EyeOff, HelpCircle, X, Upload } from "lucide-react";
+import { PenTool, CheckCircle, AlertTriangle, Sparkles, Send, Trash, FileText, ChevronRight, BookOpen, Clock, Award, Eye, EyeOff, HelpCircle, X, Upload, Mic, Headphones, Check, Copy } from "lucide-react";
 import { SAMPLE_WRITING_PROMPTS } from "../data";
 import { SavedEssay, WritingEvaluation } from "../types";
-import { saveAttempt } from "../lib/performance";
+import { saveAttempt, getAttempts } from "../lib/performance";
 import { exportWritingSessionToPDF } from "../lib/pdfExport";
 import { WRITING_MODEL_ANSWERS } from "../data/modelAnswers";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
@@ -17,6 +17,50 @@ const HIGHER_EDUCATION_DATA = [
 ];
 
 export default function WritingModule() {
+  // --- COACH PRO-TIPS STATE ---
+  const [isProTipsOpen, setIsProTipsOpen] = useState<boolean>(false);
+  const [proTipsTab, setProTipsTab] = useState<"speaking" | "reading" | "listening" | "writing">("writing");
+
+  const userPerformanceStats = React.useMemo(() => {
+    try {
+      const attempts = getAttempts() || [];
+      const reading = attempts.filter(a => a.module === "reading");
+      const listening = attempts.filter(a => a.module === "listening");
+      const writing = attempts.filter(a => a.module === "writing");
+      const speaking = attempts.filter(a => a.module === "speaking");
+
+      const getAvg = (list: typeof attempts) => {
+        if (list.length === 0) return 6.0;
+        return list.reduce((sum, a) => sum + (a.bandScore || 6.0), 0) / list.length;
+      };
+
+      const avgR = getAvg(reading);
+      const avgL = getAvg(listening);
+      const avgW = getAvg(writing);
+      const avgS = getAvg(speaking);
+
+      const getLevel = (score: number) => {
+        if (score >= 7.5) return "Expert";
+        if (score >= 6.0) return "Competent";
+        return "Improver";
+      };
+
+      return {
+        reading: { score: parseFloat(avgR.toFixed(1)), level: getLevel(avgR), count: reading.length },
+        listening: { score: parseFloat(avgL.toFixed(1)), level: getLevel(avgL), count: listening.length },
+        writing: { score: parseFloat(avgW.toFixed(1)), level: getLevel(avgW), count: writing.length },
+        speaking: { score: parseFloat(avgS.toFixed(1)), level: getLevel(avgS), count: speaking.length }
+      };
+    } catch (e) {
+      return {
+        reading: { score: 6.0, level: "Competent", count: 0 },
+        listening: { score: 6.0, level: "Competent", count: 0 },
+        writing: { score: 6.0, level: "Competent", count: 0 },
+        speaking: { score: 6.0, level: "Competent", count: 0 }
+      };
+    }
+  }, [isProTipsOpen]);
+
   const [selectedPromptId, setSelectedPromptId] = useState<string>(SAMPLE_WRITING_PROMPTS[0].id);
   const [currentPromptText, setCurrentPromptText] = useState<string>(SAMPLE_WRITING_PROMPTS[0].promptText);
   const [essayText, setEssayText] = useState<string>("");
@@ -234,6 +278,16 @@ export default function WritingModule() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+          <button
+            onClick={() => {
+              setProTipsTab("writing");
+              setIsProTipsOpen(true);
+            }}
+            className="px-3.5 py-2 text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 rounded-xl transition duration-205 flex items-center gap-1.5 cursor-pointer border border-amber-500/30"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Examiner Pro-Tips Coach
+          </button>
           <button
             onClick={() => setShowCustomPromptModal(true)}
             className="px-3.5 py-2 text-xs font-semibold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 rounded-xl transition duration-200 flex items-center gap-1.5 cursor-pointer border border-indigo-500/40"
@@ -1015,6 +1069,268 @@ export default function WritingModule() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Dynamic Pro-Tips Sidebar Panel */}
+      <AnimatePresence>
+        {isProTipsOpen && (
+          <div className="fixed inset-0 z-50 overflow-hidden">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 0.6 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsProTipsOpen(false)}
+              className="absolute inset-0 bg-black cursor-pointer"
+            />
+
+            {/* Sidebar Body */}
+            <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
+              <motion.div
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={{ type: "spring", damping: 25, stiffness: 200 }}
+                className="w-screen max-w-md bg-[#0a0a0a] border-l border-zinc-850 h-full shadow-2xl flex flex-col"
+              >
+                {/* Header */}
+                <div className="p-5 border-b border-zinc-850 bg-gradient-to-r from-zinc-950 to-amber-950/20 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 bg-amber-500/10 border border-amber-500/20 rounded-lg text-amber-400">
+                      <Sparkles className="h-4 w-4 animate-pulse" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-extrabold text-white uppercase tracking-wider">Coach Pro-Tips</h3>
+                      <p className="text-[10px] text-zinc-400 font-medium font-mono">IELTS Examiner Advice</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setIsProTipsOpen(false)}
+                    className="p-1.5 hover:bg-zinc-900 rounded-lg text-zinc-400 hover:text-zinc-200 transition cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Module Selector Tabs */}
+                <div className="grid grid-cols-4 border-b border-zinc-900 bg-zinc-950 p-1 text-[10px] font-bold">
+                  {[
+                    { id: "speaking", label: "Speaking", icon: <Mic className="h-3.5 w-3.5 text-rose-400" /> },
+                    { id: "reading", label: "Reading", icon: <BookOpen className="h-3.5 w-3.5 text-indigo-400" /> },
+                    { id: "listening", label: "Listening", icon: <Headphones className="h-3.5 w-3.5 text-sky-400" /> },
+                    { id: "writing", label: "Writing", icon: <PenTool className="h-3.5 w-3.5 text-emerald-400" /> }
+                  ].map((tab) => {
+                    const isActive = proTipsTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => setProTipsTab(tab.id as any)}
+                        className={`flex flex-col items-center gap-1 py-2 rounded-xl transition cursor-pointer ${
+                          isActive 
+                            ? "bg-zinc-900 text-white border border-zinc-850 shadow-xs" 
+                            : "text-zinc-500 hover:text-zinc-300"
+                        }`}
+                      >
+                        {tab.icon}
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {(() => {
+                  const moduleKey = proTipsTab;
+                  const stats = userPerformanceStats[moduleKey as keyof typeof userPerformanceStats];
+                  const avgScore = stats?.score || 0;
+                  
+                  let currentLevel: "none" | "foundation" | "acceleration" | "mastery" = "none";
+                  let levelLabel = "No Attempts Logged";
+                  let levelColor = "text-zinc-400 bg-zinc-900 border-zinc-800";
+                  let levelDetail = "Practice this module to unlock dynamic examiner coaching guidelines!";
+                  
+                  if (avgScore === 0 || stats?.count === 0) {
+                    currentLevel = "none";
+                    levelLabel = "Get Started!";
+                    levelColor = "text-amber-400 bg-amber-500/10 border-amber-500/20";
+                    levelDetail = "Secure your baseline score by starting a mock session today!";
+                  } else if (avgScore < 6.0) {
+                    currentLevel = "foundation";
+                    levelLabel = `Foundation (Average Band ${avgScore.toFixed(1)})`;
+                    levelColor = "text-rose-400 bg-rose-500/10 border-rose-500/20";
+                    levelDetail = "Focus heavily on base structural criteria, vocabulary lists, and core comprehension speed.";
+                  } else if (avgScore <= 7.5) {
+                    currentLevel = "acceleration";
+                    levelLabel = `Intermediate-Advanced (Average Band ${avgScore.toFixed(1)})`;
+                    levelColor = "text-indigo-400 bg-indigo-500/10 border-indigo-500/20";
+                    levelDetail = "Calibrate advanced lexical items, perfect complex structures, and tighten your exam pacing.";
+                  } else {
+                    currentLevel = "mastery";
+                    levelLabel = `Mastery (Average Band ${avgScore.toFixed(1)})`;
+                    levelColor = "text-emerald-400 bg-emerald-500/10 border-emerald-500/20";
+                    levelDetail = "Superb execution! Focus on nuanced proofreading, idiomatic phrasing, and zero-error consistency.";
+                  }
+
+                  const coachTipsMap = {
+                    speaking: {
+                      none: [
+                        { title: "Understand Part 1, 2 & 3", description: "IELTS Speaking is a 11-14 minute interview. Part 1 is short personal Qs, Part 2 is a 2-minute monologue from a cue card, and Part 3 is an abstract discussion." },
+                        { title: "Avoid Short Answers", description: "Never answer with just 'Yes' or 'No'. Always extend your response with 'Because...' or 'For instance...'. Aim for 3-4 sentences per question." },
+                        { title: "Speak at a Natural Tempo", description: "Do not rush or speak too slowly. Maintain a steady, fluent pace. Pausing for ideas is fine, but avoid long silent gaps." },
+                        { title: "Familiarize with Criteria", description: "You are graded on Fluency/Coherence, Lexical Resource, Grammatical Range/Accuracy, and Pronunciation. Each is worth 25%." }
+                      ],
+                      foundation: [
+                        { title: "Use Connectors Constantly", description: "Use words like 'Moreover', 'However', 'As a result', and 'In other words' to link your thoughts and secure a solid Band 6.0 for coherence." },
+                        { title: "Paraphrase the Question", description: "Instead of repeating the examiner's exact words, paraphrase. If they ask 'Do you like sports?', say 'I am extremely passionate about athletics'." },
+                        { title: "Eliminate Grammatical Slips", description: "Meticulously avoid basic third-person singular errors (e.g. 'He play' vs 'He plays') and past-tense endings. These hold you back from Band 6.0." },
+                        { title: "Pronounce Key Consonants", description: "Pronounce ending consonants clearly (such as '-s', '-ed', '-t'). Clear articulation is vital for basic speech intelligibility." }
+                      ],
+                      acceleration: [
+                        { title: "Practice Cue Cards with 1-Min Notes", description: "During your 1-minute prep time, write down key vocabulary collocations and transition markers. Do not write full sentences." },
+                        { title: "Use Advanced Lexical Collocations", description: "Use phrases like 'on the tip of my tongue', 'once in a blue moon', or 'highly beneficial' naturally. Ensure they match the context perfectly." },
+                        { title: "Incorporate Complex Clause Structures", description: "Use conditional clauses ('If I had the chance, I would...') and concession sentences ('Even though it is expensive, it offers great value...') to score higher on grammar." },
+                        { title: "Master Intonation & Syllable Stress", description: "Vary your pitch to show interest. Emphasize key words in a sentence and practice correct word-level syllable stress." }
+                      ],
+                      mastery: [
+                        { title: "Show Absolute Conversational Ease", description: "Initiate natural, idiomatic conversations. Transition between thoughts seamlessly without any visible search for vocabulary or structures." },
+                        { title: "Deploy Rare Idiomatic Expressions", description: "Sprinkle precise, sophisticated idiomatic vocabulary (e.g., 'to strike a chord', 'the elephant in the room') exactly when relevant." },
+                        { title: "Utilize Advanced Inverted Grammar", description: "Deploy structures like 'Seldom do I see...', 'Had I known about...', or 'What concerns me is...' flawlessly to show elite syntax command." },
+                        { title: "Develop Native-Like Phonemic Flow", description: "Utilize correct weak forms, vowel linking, and natural contractions ('I've', 'there's') to achieve a fluent, rhythmic pronunciation profile." }
+                      ]
+                    },
+                    reading: {
+                      none: [
+                        { title: "Understand the Exam Format", description: "IELTS Reading features 3 passages, a total of 40 questions, and a strict 60-minute time limit. Unlike Listening, you do NOT get extra time to transfer your answers!" },
+                        { title: "Skimming vs Scanning", description: "Learn these two core techniques. Skimming (reading quickly for general gist) and Scanning (searching rapidly for exact words/details) will save you valuable minutes." },
+                        { title: "Learn Question Types", description: "Familiarize yourself with sentence completion, multiple choice, True/False/Not Given, and heading matching. Each requires a distinct logical process." },
+                        { title: "Practice with Timed Passages", description: "Start by practicing single passages in 20 minutes to get used to the extreme time pressure. Accuracy is nothing without speed." }
+                      ],
+                      foundation: [
+                        { title: "Master High-Speed Skimming", description: "Before reading, spend 90 seconds reading only the title, subheadings, and the first sentence of each paragraph. This constructs a mental map of the text." },
+                        { title: "Scan for Keyword Anchors", description: "Underline unique names, dates, numbers, and technical terms in the questions. Then scan the passage for those exact targets without reading word-for-word." },
+                        { title: "Answer Easy Questions First", description: "Do not get stuck on Heading Matching. Do sentence completion, diagrams, and clear multiple-choice questions first. Secure your 'easy' points!" },
+                        { title: "Check Spelling & Capitalization", description: "Incorrectly spelt answers are marked wrong immediately. Always copy letters exactly as they are printed in the passage." }
+                      ],
+                      acceleration: [
+                        { title: "Decode 'False' vs 'Not Given'", description: "Remember: 'False' means the passage asserts the exact opposite or contradicts the claim. 'Not Given' means the topic is mentioned, but the specific detail cannot be verified." },
+                        { title: "Hunt for Vocabulary Synonyms", description: "Questions almost never use the same words as the text. If the question says 'inexpensive', the text might say 'cost-effective' or 'affordable'." },
+                        { title: "Rigidly Enforce the 20-Minute Rule", description: "Passage 3 is usually the hardest. Do not overspend time on Passage 1. Move to the next passage exactly when the 20-minute mark hits." },
+                        { title: "Spot Transition Markers", description: "Notice words like 'Despite', 'Consequently', 'Paradoxically', and 'Whereas'. They signal crucial logical shifts that hold the answers to matching-attitude questions." }
+                      ],
+                      mastery: [
+                        { title: "Pre-empt Sentence Completions", description: "Read the sentence and predict the grammar of the blank. Is it a singular noun, plural noun, adjective, or gerund? This prevents matching-attraction errors." },
+                        { title: "Detect Distractor Options", description: "In multiple-choice questions, examiners place options that contain exact words from the text but state the wrong logical relation. Analyze the whole phrase." },
+                        { title: "Optimise the 50-10 Split", description: "Train yourself to complete all questions in 50 minutes, leaving exactly 10 minutes to review hard questions and ensure 100% transfer accuracy." },
+                        { title: "Engage with High-End Academic Texts", description: "Read articles from 'The Economist', 'Nature', or 'National Geographic'. Familiarize yourself with advanced grammatical structures and abstract discussions." }
+                      ]
+                    },
+                    listening: {
+                      none: [
+                        { title: "Exam Blueprint", description: "Listening contains 4 parts and 40 questions. You will hear daily conversations, transactions, educational seminars, and academic lectures. The audio plays only ONCE!" },
+                        { title: "Pre-read Questions", description: "You always receive 30-45 seconds of preparation time before the audio plays. Use this time exclusively to read questions and predict answer types." },
+                        { title: "Spelling is King", description: "One small spelling error (like missing a plural 's') turns a correct answer into a zero. Spell common names, numbers, and basic words flawlessly." },
+                        { title: "Get Used to Accent Variety", description: "IELTS is a global test. You will hear British, Australian, Canadian, American, and New Zealand accents. Practice listening to diverse speakers." }
+                      ],
+                      foundation: [
+                        { title: "Check Word Count Limits", description: "Always look at the instruction (e.g., 'NO MORE THAN TWO WORDS'). Writing three words when the limit is two gets zero marks, even if the correct word is in your answer!" },
+                        { title: "Focus on Spelling Plurals", description: "Listen carefully for the final 's' sound. Plurals are extremely common in form-filling questions and are a frequent trap for students." },
+                        { title: "Pre-read during Pause Blocks", description: "When the recording says 'You now have time to check your answers', do NOT look back. Immediately jump ahead to pre-read the next set of questions!" },
+                        { title: "Never Leave Blanks", description: "There is no negative marking in IELTS. Write down your best logical guess for every question before transferring answers." }
+                      ],
+                      acceleration: [
+                        { title: "Identify Speaker Self-Corrections", description: "Speakers frequently change their minds. They will say: 'Let's meet at 5 PM... oh wait, sorry, I have a meeting, let's make it 6 PM instead'. The answer is 6 PM, not 5 PM!" },
+                        { title: "Listen for Signposting Transitions", description: "Listen for connector words like 'Moving on to...', 'On the other hand...', 'What we didn't expect was...'. These tell you exactly when the speaker moves to the next question." },
+                        { title: "Differentiate Similar Numbers", description: "Be careful with 'teen' and 'ty' numbers (e.g. fifteen vs fifty). The stress on 'fif-TEEN' is on the end, while on 'FIF-ty' it is on the start." },
+                        { title: "Simultaneous Map-Reading Tips", description: "In map questions, place your pencil on the starting point ('You are here') and physically trace the directions as the speaker describes them." }
+                      ],
+                      mastery: [
+                        { title: "Pre-empt Technical Vocabulary", description: "In Part 4 lectures, predict synonyms for scientific and historical processes. Note how the speaker paraphrases definitions." },
+                        { title: "Avoid Synonym Traps", description: "Multiple-choice options are heavily paraphrased. Do not just click an option because you hear the exact word; make sure the meaning is fully represented." },
+                        { title: "Polish Transcription Speed", description: "Train yourself to write down keywords while continuing to listen. Avoid looking at your paper for more than a split second; maintain intense audio engagement." },
+                        { title: "Manage High-Speed Sections", description: "In rapid dialogs, two answers can occur within 5-10 seconds of each other. Keep your eyes on both the active and the subsequent question simultaneously." }
+                      ]
+                    },
+                    writing: {
+                      none: [
+                        { title: "The Twin Tasks", description: "Writing comprises Task 1 (Academic: Report on Chart/Graph; General: Letter) and Task 2 (Opinion/Discussion Essay). Task 2 is worth DOUBLE the marks of Task 1!" },
+                        { title: "Strict Word Count Thresholds", description: "You must write at least 150 words for Task 1 and 250 words for Task 2. Under-length essays receive heavy band-score penalties." },
+                        { title: "IELTS Grading Criteria", description: "You are marked on Task Achievement (25%), Coherence & Cohesion (25%), Lexical Resource (25%), and Grammatical Range & Accuracy (25%)." },
+                        { title: "Time Allocation", description: "Spend exactly 20 minutes on Task 1 and 40 minutes on Task 2. Write under strict exam-like conditions during practice." }
+                      ],
+                      foundation: [
+                        { title: "Formulate a Standard Paragraphing structure", description: "Always use a clean 4-paragraph structure for Task 2: 1. Introduction (Paraphrase + Thesis), 2. Body Paragraph A, 3. Body Paragraph B, 4. Conclusion. Skip a full line between paragraphs!" },
+                        { title: "Provide a Task 1 Overview", description: "Without a clear, distinct overview paragraph highlighting the major trends or differences, your Task 1 score will be capped at Band 5.0." },
+                        { title: "Write Enough Words", description: "Always write 160-180 words for Task 1 and 260-280 words for Task 2. Count lines during practice to understand your visual essay size." },
+                        { title: "Eliminate Basic Grammar Errors", description: "Spend 3 minutes checking subject-verb agreement (e.g. 'governments has' vs 'governments have') and basic noun plurals. These elementary mistakes keep you from Band 6." }
+                      ],
+                      acceleration: [
+                        { title: "State a Clear Position in Intro", description: "In Task 2, state your clear thesis statement in the first paragraph. Never sit on the fence; the examiner must know your exact stance from the start." },
+                        { title: "Use Cohesive Signposting Devices", description: "Connect your sentences using cohesive phrases like 'Furthermore', 'Consequently', 'By contrast', and 'Specifically'. Do not overuse them; use them naturally." },
+                        { title: "Upgrade Your Vocabulary Range", description: "Replace overused words like 'bad' or 'good' with 'detrimental', 'profound', 'beneficial', or 'counterproductive'. Focus on precise collocations." },
+                        { title: "Construct Complex Sentences", description: "Ensure at least 50% of your sentences are complex. Use conditional structures ('If governments implement...'), relative clauses ('which leads to...'), and concession markers ('Although...')." }
+                      ],
+                      mastery: [
+                        { title: "Formulate Nuanced Arguments", description: "Avoid sweeping generalizations. Use hedging verbs like 'tends to', 'could potentially', 'is widely believed to' to show academic maturity." },
+                        { title: "Create Seamless Cohesion", description: "Move away from mechanical linkers (First, Second, Lastly). Use lexical cohesion, pronoun references, and logical flow to transition between ideas organically." },
+                        { title: "Incorporate Advanced Syntax Inversion", description: "Use inversion ('Not only is this policy ineffective, but it also...') and cleft sentences ('What is needed is a systematic approach...') to display elite grammatical control." },
+                        { title: "Maximize Proofreading Focus", description: "Finish writing Task 2 in 35 minutes. Spend the remaining 5 minutes meticulously checking for article errors (a/an/the), spelling slips, and punctuation clarity." }
+                      ]
+                    }
+                  };
+
+                  const tips = coachTipsMap[moduleKey as keyof typeof coachTipsMap][currentLevel] || [];
+
+                  return (
+                    <div className="flex-1 overflow-y-auto p-5 space-y-5 scrollbar-thin text-left animate-fade-in flex flex-col h-full">
+                      {/* Diagnostic status banner */}
+                      <div className="flex-col md:flex-row bg-[#0a0a0c] border border-zinc-900 rounded-2xl p-4 flex justify-between items-start gap-4">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider font-mono">Diagnostic Level:</span>
+                            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-md border font-mono ${levelColor}`}>
+                              {levelLabel}
+                            </span>
+                          </div>
+                          <p className="text-xs text-zinc-400 font-sans leading-normal">{levelDetail}</p>
+                        </div>
+                        {avgScore > 0 && (
+                          <div className="bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1 text-center min-w-[100px] mt-1 self-start">
+                            <span className="text-sm font-mono font-extrabold text-white">{avgScore.toFixed(1)}</span>
+                            <span className="text-[8px] text-zinc-500 font-bold uppercase block">Avg Band</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Tips list */}
+                      <div className="space-y-3 flex-1">
+                        <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider font-mono">Calibrated Examiner Advice</h4>
+                        <div className="space-y-3 pb-4">
+                          {tips.map((tip, idx) => (
+                            <div key={idx} className="bg-zinc-950 p-4 rounded-2xl border border-zinc-900 flex gap-3 items-start hover:border-zinc-850 transition">
+                              <div className="w-5 h-5 rounded-md bg-zinc-900 border border-zinc-850 flex items-center justify-center shrink-0 mt-0.5">
+                                <span className="text-[10px] font-bold font-mono text-amber-400">{idx + 1}</span>
+                              </div>
+                              <div className="space-y-1 min-w-0 flex-1">
+                                <h5 className="text-xs font-bold text-zinc-200">{tip.title}</h5>
+                                <p className="text-[11px] text-zinc-400 leading-relaxed font-sans">{tip.description}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Footer explaining weights */}
+                <div className="p-4 border-t border-zinc-900 bg-zinc-950 text-[10px] text-zinc-500 leading-relaxed text-center space-y-1">
+                  <p>⚖️ Dynamic coaching caliber automatically updates as you practice more IELTS modules.</p>
+                  <p className="font-semibold text-indigo-400">Consistent application of these tips is the proven path to Band 8+.</p>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        )}
+      </AnimatePresence>
+
     </div>
   );
 }

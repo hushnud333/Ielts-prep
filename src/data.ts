@@ -587,6 +587,69 @@ export const SAMPLE_SPEAKING_CUES = [
       "What unique behaviors or characteristics it has",
       "And explain why you think this animal is so interesting"
     ]
+  },
+  {
+    title: "Describe a beautiful city you have visited",
+    bulletPoints: [
+      "Where it is located",
+      "When you visited it",
+      "What you did or saw there",
+      "And explain why you think this city is so beautiful"
+    ]
+  },
+  {
+    title: "Describe an ambient coffee shop or cafe you like to spend time in",
+    bulletPoints: [
+      "Where it is and what it looks like",
+      "How often you go there",
+      "What you usually do or order there",
+      "And explain why you like spending time there"
+    ]
+  },
+  {
+    title: "Describe a crowded place you have visited",
+    bulletPoints: [
+      "Where this place was",
+      "When and why you went there",
+      "Who you were with",
+      "And explain how you felt about being in that crowded place"
+    ]
+  },
+  {
+    title: "Describe a successful businessperson you know or know about",
+    bulletPoints: [
+      "Who this person is",
+      "What kind of business they run",
+      "How they became successful",
+      "And explain what you think of this person"
+    ]
+  },
+  {
+    title: "Describe an electronic device you bought and find useful",
+    bulletPoints: [
+      "What device it is",
+      "Where and when you bought it",
+      "How you use it",
+      "And explain why you find it so useful"
+    ]
+  },
+  {
+    title: "Describe a historic building or landmark you visited",
+    bulletPoints: [
+      "Where it was and what it looked like",
+      "What you learned about its history",
+      "What you did during your visit",
+      "And explain why you visited it"
+    ]
+  },
+  {
+    title: "Describe a natural talent you would like to have",
+    bulletPoints: [
+      "What talent it is",
+      "Why you want to have this talent",
+      "How it would benefit your life or career",
+      "And explain how you would feel if you possessed this talent"
+    ]
   }
 ];
 
@@ -867,6 +930,51 @@ export const SAMPLE_SPEAKING_PART1 = [
       "What is your favorite subject or major?",
       "Why did you choose that field of study or career?",
       "Is there anything you would like to change about your study or work?"
+    ]
+  },
+  {
+    topic: "Robots and AI",
+    questions: [
+      "Are you interested in robots or artificial intelligence?",
+      "Do you think robots will replace human workers in the future?",
+      "Would you like to have a robot or smart assistant at home to help you?",
+      "How do you feel about the rapid development of AI technologies?"
+    ]
+  },
+  {
+    topic: "Crowded Places",
+    questions: [
+      "What kinds of places are usually crowded in your city?",
+      "Do you like visiting crowded places when you are on holiday?",
+      "How do you feel when you are surrounded by a large crowd?",
+      "When was the last time you went to a very crowded place?"
+    ]
+  },
+  {
+    topic: "Running",
+    questions: [
+      "Do you enjoy running as a form of exercise?",
+      "How often do you go for a run?",
+      "Where is the best place to run in your hometown?",
+      "Is running a popular activity in your country?"
+    ]
+  },
+  {
+    topic: "Social Media",
+    questions: [
+      "Do you use social media websites or mobile apps often?",
+      "What is your favorite social media platform and why?",
+      "Do you think social media has a positive or negative impact on people's relationships?",
+      "Has the way you use social media changed since you were younger?"
+    ]
+  },
+  {
+    topic: "Advertisements",
+    questions: [
+      "Do you like watching or looking at advertisements?",
+      "Where do you usually see advertisements in your daily life?",
+      "Have you ever bought something because you saw an interesting ad?",
+      "What do you think makes an advertisement successful?"
     ]
   }
 ];
