@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net default-deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- REUSABLE HARDENED GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- USER PROFILE RULES ---
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && resource.data.id == request.auth.uid;
+      allow create: if isSignedIn() && isOwner(userId)
+                    && incoming().id == request.auth.uid
+                    && incoming().username is string && incoming().username.size() >= 2 && incoming().username.size() <= 50
+                    && incoming().email is string && incoming().email.size() > 0
+                    && (!incoming().keys().hasAll(['earnedBadges']) || (incoming().earnedBadges is list && incoming().earnedBadges.size() <= 20 && (incoming().earnedBadges.size() == 0 || incoming().earnedBadges[0] is string)));
+      allow update: if isSignedIn() && isOwner(userId)
+                    && incoming().id == existing().id
+                    && incoming().email == existing().email
+                    && incoming().username is string && incoming().username.size() >= 2 && incoming().username.size() <= 50
+                    && (!incoming().keys().hasAll(['earnedBadges']) || (incoming().earnedBadges is list && incoming().earnedBadges.size() <= 20 && (incoming().earnedBadges.size() == 0 || incoming().earnedBadges[0] is string)));
+    }
+
+    // --- Q&A POSTS RULES ---
+    match /qa_posts/{postId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+                    && incoming().id == postId
+                    && incoming().userId == request.auth.uid
+                    && incoming().username is string && incoming().username.size() > 0
+                    && incoming().title is string && incoming().title.size() >= 5 && incoming().title.size() <= 150
+                    && incoming().content is string && incoming().content.size() >= 10 && incoming().content.size() <= 5000
+                    && incoming().category in ['Speaking', 'Writing', 'Reading', 'Listening', 'General', 'Uzbekistan Study Groups']
+                    && incoming().upvotes == 0
+                    && incoming().commentCount == 0;
+      
+      // Tiered update: Owner can edit content/title, anyone can upvote or increment comments with precise diff checks
+      allow update: if isSignedIn()
+                    && (
+                      // Case 1: Owner updates their post title or content
+                      (isOwner(existing().userId) 
+                       && incoming().userId == existing().userId
+                       && incoming().id == existing().id
+                       && incoming().title is string && incoming().title.size() >= 5 && incoming().title.size() <= 150
+                       && incoming().content is string && incoming().content.size() >= 10 && incoming().content.size() <= 5000
+                       && incoming().category == existing().category
+                       && incoming().upvotes == existing().upvotes
+                       && incoming().commentCount == existing().commentCount)
+                      ||
+                      // Case 2: Upvoting (anyone can increment or decrement upvotes by exactly 1)
+                      (incoming().diff(existing()).affectedKeys().hasOnly(['upvotes'])
+                       && (incoming().upvotes == existing().upvotes + 1 || incoming().upvotes == existing().upvotes - 1))
+                      ||
+                      // Case 3: Comment count incremented (happens when a sub-collection comment is created/deleted)
+                      (incoming().diff(existing()).affectedKeys().hasOnly(['commentCount'])
+                       && (incoming().commentCount == existing().commentCount + 1 || incoming().commentCount == existing().commentCount - 1))
+                    );
+                    
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+
+      // --- NESTED COMMENTS RULES ---
+      match /comments/{commentId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+                      && incoming().id == commentId
+                      && incoming().postId == postId
+                      && incoming().userId == request.auth.uid
+                      && incoming().username is string && incoming().username.size() > 0
+                      && incoming().content is string && incoming().content.size() >= 2 && incoming().content.size() <= 2000
+                      && incoming().upvotes == 0;
+        allow update: if isSignedIn()
+                      && (
+                        // Owner edits content
+                        (isOwner(existing().userId)
+                         && incoming().userId == existing().userId
+                         && incoming().content is string && incoming().content.size() >= 2 && incoming().content.size() <= 2000
+                         && incoming().upvotes == existing().upvotes)
+                        ||
+                        // Anyone increments/decrements upvotes of a comment
+                        (incoming().diff(existing()).affectedKeys().hasOnly(['upvotes'])
+                         && (incoming().upvotes == existing().upvotes + 1 || incoming().upvotes == existing().upvotes - 1))
+                      );
+        allow delete: if isSignedIn() && isOwner(existing().userId);
+      }
+
+      // --- NESTED POST VOTES RULES (To prevent multiple upvoting from the same user) ---
+      match /votes/{voteUserId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && isOwner(voteUserId)
+                      && incoming().userId == request.auth.uid
+                      && incoming().postId == postId;
+        allow delete: if isSignedIn() && isOwner(voteUserId);
+      }
+    }
+  }
+}

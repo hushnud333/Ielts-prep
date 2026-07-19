@@ -1,0 +1,78 @@
+{
+  "entities": {
+    "user": {
+      "title": "User Profile",
+      "description": "User profile representation synced from active Auth session",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 50 },
+        "email": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "earnedBadges": { "type": "array" }
+      },
+      "required": ["id", "username", "email", "createdAt"]
+    },
+    "qa_post": {
+      "title": "Q&A Post",
+      "description": "A student or coach question or group discussion starter in the community hub",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "title": { "type": "string", "minLength": 5, "maxLength": 150 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 5000 },
+        "category": { "type": "string", "enum": ["Speaking", "Writing", "Reading", "Listening", "General", "Uzbekistan Study Groups"] },
+        "upvotes": { "type": "number" },
+        "commentCount": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "username", "title", "content", "category", "upvotes", "commentCount", "createdAt"]
+    },
+    "qa_comment": {
+      "title": "Q&A Comment",
+      "description": "A reply, answer, or tip posted on a Q&A discussion post",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "postId": { "type": "string" },
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "content": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "upvotes": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "postId", "userId", "username", "content", "upvotes", "createdAt"]
+    },
+    "post_vote": {
+      "title": "Post Vote",
+      "description": "Tracks upvote instances to prevent duplicate upvoting per user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "postId": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["userId", "postId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User account documents containing public profiles"
+    },
+    "/qa_posts/{postId}": {
+      "schema": "qa_post",
+      "description": "Q&A discussion posts searchable across all users"
+    },
+    "/qa_posts/{postId}/comments/{commentId}": {
+      "schema": "qa_comment",
+      "description": "Discussion comments nested under a parent Q&A post"
+    },
+    "/qa_posts/{postId}/votes/{userId}": {
+      "schema": "post_vote",
+      "description": "Votes registered on a post"
+    }
+  }
+}

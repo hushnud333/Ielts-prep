@@ -1,0 +1,6 @@
+{
+  "name": "IELTS Prep",
+  "description": "A comprehensive, high-fidelity IELTS practice platform with AI-powered reading comprehension generator, writing essay evaluator, speaking practice, and listening training.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
