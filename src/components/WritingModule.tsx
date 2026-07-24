@@ -30,8 +30,8 @@ export default function WritingModule() {
       const speaking = attempts.filter(a => a.module === "speaking");
 
       const getAvg = (list: typeof attempts) => {
-        if (list.length === 0) return 6.0;
-        return list.reduce((sum, a) => sum + (a.bandScore || 6.0), 0) / list.length;
+        if (list.length === 0) return 0;
+        return list.reduce((sum, a) => sum + (typeof a.bandScore === "number" ? a.bandScore : 0), 0) / list.length;
       };
 
       const avgR = getAvg(reading);
@@ -53,10 +53,10 @@ export default function WritingModule() {
       };
     } catch (e) {
       return {
-        reading: { score: 6.0, level: "Competent", count: 0 },
-        listening: { score: 6.0, level: "Competent", count: 0 },
-        writing: { score: 6.0, level: "Competent", count: 0 },
-        speaking: { score: 6.0, level: "Competent", count: 0 }
+        reading: { score: 0, level: "Get Started", count: 0 },
+        listening: { score: 0, level: "Get Started", count: 0 },
+        writing: { score: 0, level: "Get Started", count: 0 },
+        speaking: { score: 0, level: "Get Started", count: 0 }
       };
     }
   }, [isProTipsOpen]);
@@ -78,6 +78,12 @@ export default function WritingModule() {
   const [isGeneratingTopic, setIsGeneratingTopic] = useState<boolean>(false);
   const [aiTaskType, setAiTaskType] = useState<string>("Task 2");
   const [aiTheme, setAiTheme] = useState<string>("any topic");
+  const [toast, setToast] = useState<{ text: string; type: "success" | "error" | "info" } | null>(null);
+
+  const showToast = (text: string, type: "success" | "error" | "info" = "info") => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 4000);
+  };
 
   // Load essays from localStorage on mount
   useEffect(() => {
@@ -149,7 +155,7 @@ export default function WritingModule() {
       setActiveEditorTab("edit");
       setShowCustomPromptModal(false);
     } catch (err: any) {
-      alert("AI Topic Generation Error: " + err.message);
+      showToast("AI Topic Generation Error: " + err.message, "error");
     } finally {
       setIsGeneratingTopic(false);
     }
@@ -168,13 +174,13 @@ export default function WritingModule() {
   };
 
   // Active word and character counts
-  const wordCount = essayText.trim() ? essayText.trim().split(/\s+/).length : 0;
+  const wordCount = React.useMemo(() => (essayText.trim() ? essayText.trim().split(/\s+/).length : 0), [essayText]);
   const charCount = essayText.length;
 
   // Submit essay for AI evaluation
   const handleEvaluateEssay = async () => {
     if (wordCount < 30) {
-      alert("Please write at least 30 words before requesting an AI evaluation.");
+      showToast("Please write at least 30 words before requesting an AI evaluation.", "info");
       return;
     }
 
@@ -214,8 +220,9 @@ export default function WritingModule() {
       
       // Save attempt to global performance diagnostics
       saveAttempt("writing", currentPromptText, data.overallBand, 9.0, data.overallBand, 2400);
+      showToast("Essay evaluation completed!", "success");
     } catch (err: any) {
-      alert("Evaluation Error: " + err.message);
+      showToast("Evaluation Error: " + err.message, "error");
     } finally {
       setIsEvaluating(false);
     }
@@ -224,7 +231,7 @@ export default function WritingModule() {
   // Save manual draft essay without evaluating
   const handleSaveDraft = () => {
     if (!essayText.trim()) {
-      alert("Cannot save empty essay.");
+      showToast("Cannot save empty essay.", "error");
       return;
     }
 
@@ -238,7 +245,7 @@ export default function WritingModule() {
 
     const updated = [newEssay, ...savedEssays];
     saveToLocalStorage(updated);
-    alert("Draft Saved successfully! You can find it under 'Saved Essays History'.");
+    showToast("Draft Saved successfully! You can find it under 'Saved Essays History'.", "success");
   };
 
   // Load a historic essay back into the editor
@@ -267,6 +274,28 @@ export default function WritingModule() {
 
   return (
     <div className="space-y-6" id="writing-container">
+      {/* Toast Notification Banner */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between shadow-lg ${
+              toast.type === "error"
+                ? "bg-rose-500/10 border-rose-500/20 text-rose-300"
+                : toast.type === "success"
+                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
+                : "bg-indigo-500/10 border-indigo-500/20 text-indigo-300"
+            }`}
+          >
+            <span>{toast.text}</span>
+            <button onClick={() => setToast(null)} className="ml-2 hover:opacity-80 cursor-pointer">
+              <X className="h-4 w-4" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* Action Header bar */}
       <div className="bg-[#0d0d0d] border border-zinc-800 rounded-2xl p-4 md:p-6 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3 w-full sm:w-auto">

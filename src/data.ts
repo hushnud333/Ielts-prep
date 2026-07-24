@@ -1,9 +1,563 @@
 import { ReadingMaterial, ListeningMaterial } from "./types";
 
-export const SAMPLE_READING_PASSAGES = [
+export const CAMBRIDGE_19_READING_TESTS: ReadingMaterial[] = [
+  {
+    id: "cambridge19-t1p1",
+    title: "Cambridge 19 T1P1: How Houseplants Conquered Britain",
+    passageTitle: "Cambridge IELTS 19 Test 1 Passage 1: How Houseplants Conquered Britain",
+    difficulty: "easy" as const,
+    part: 1,
+    passageText: `During the Victorian era in Great Britain, indoor gardening underwent an extraordinary surge in popularity, transforming ordinary homes into lush botanical sanctuaries. Before the nineteenth century, indoor plants were largely the preserve of the wealthy aristocracy, who could afford costly glasshouses and conservatories to shelter delicate tropical specimens brought back by botanical explorers from distant parts of the globe.
+
+However, several pivotal developments democratized indoor plant cultivation. First, the abolition of the glass tax in 1845 dramatically lowered the cost of constructing conservatories and windows. Second, Wardian cases—the precursor to modern terraria invented by Dr. Nathaniel Bagshaw Ward—allowed exotic flora to survive long sea voyages by creating a self-sustaining microclimate protected from saltwater spray and soot. Finally, the rise of a prosperous middle class with disposable income and increased leisure time created a eager market for home decor items that signified sophistication and connection to nature.
+
+The Victorian obsession with houseplants was not merely aesthetic; it also held deep symbolic and moral resonance. Indoor greenery was widely believed to purify indoor air polluted by coal fires and gas lamps, while tending to plants was seen as a wholesome, domestic pastime that fostered patience and moral virtue. Popular species included the cast-iron plant (Aspidistra elatior), prized for its exceptional ability to survive in low light and soot-choked rooms, as well as various species of ferns, palms, and orchids. Today, indoor gardening is experiencing a major contemporary resurgence among younger generations, echoing the Victorian passion for bringing the natural world indoors.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "multiple-choice" as const,
+        questionText: "Prior to the 19th century, who primarily owned indoor plants in Britain?",
+        options: [
+          "A) The working-class industrial laborers.",
+          "B) The wealthy aristocracy with private conservatories.",
+          "C) University botany departments and medical doctors.",
+          "D) Foreign traders and commercial importers."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 1 states that before the 19th century, indoor plants were 'largely the preserve of the wealthy aristocracy, who could afford costly glasshouses'."
+      },
+      {
+        questionNumber: 2,
+        questionType: "multiple-choice" as const,
+        questionText: "What was a major effect of the repeal of the glass tax in 1845?",
+        options: [
+          "A) It forced plant merchants to lower their prices.",
+          "B) It significantly reduced the cost of building conservatories.",
+          "C) It caused a shortage of building materials in London.",
+          "D) It banned the importation of rare tropical orchids."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 notes that 'the abolition of the glass tax in 1845 dramatically lowered the cost of constructing conservatories'."
+      },
+      {
+        questionNumber: 3,
+        questionType: "true-false-not-given" as const,
+        questionText: "Wardian cases were invented to protect plants from ocean spray and atmospheric soot during transit.",
+        correctAnswer: "True",
+        explanation: "Paragraph 2 explains that Wardian cases 'allowed exotic flora to survive long sea voyages... protected from saltwater spray and soot.'"
+      },
+      {
+        questionNumber: 4,
+        questionType: "true-false-not-given" as const,
+        questionText: "The cast-iron plant was named because its pot was manufactured from solid iron.",
+        correctAnswer: "False",
+        explanation: "Paragraph 3 explains the cast-iron plant was prized 'for its exceptional ability to survive in low light and soot-choked rooms', referring to its durability rather than the material of its pot."
+      },
+      {
+        questionNumber: 5,
+        questionType: "true-false-not-given" as const,
+        questionText: "Victorian doctors published official medical journals proving plants prevented influenza.",
+        correctAnswer: "Not Given",
+        explanation: "The text notes plants were believed to purify air and foster patience, but does not state that doctors published medical journals proving they prevented influenza."
+      }
+    ]
+  },
+  {
+    id: "cambridge19-t1p2",
+    title: "Cambridge 19 T1P2: Industrial Heritage of the West Midlands",
+    passageTitle: "Cambridge IELTS 19 Test 1 Passage 2: The Industrial Heritage of the West Midlands",
+    difficulty: "hard" as const,
+    part: 2,
+    passageText: `The West Midlands region of England is widely recognized by economic historians as one of the birthplaces of the Industrial Revolution. Fueled by abundant deposits of coal, iron ore, and limestone situated in close geographic proximity, towns such as Birmingham, Wolverhampton, and Ironbridge transformed from tranquil agricultural settlements into global powerhouses of manufacturing and metallurgy during the eighteenth and nineteenth centuries.
+
+Central to this transformation was the development of extensive canal networks. Spearheaded by visionaries such as James Brindley, the canal system enabled the efficient bulk transport of raw materials and heavy manufactured goods long before the advent of steam railways. The Black Country—so named because of the dense black smoke generated by thousands of iron foundries, brickworks, and coal mines—became famous for producing everything from steam engines and railway tracks to delicate brassware, jewelry, and glass.
+
+Today, as heavy manufacturing has declined, the West Midlands is engaged in a major effort to preserve and reinterpret its industrial heritage. Former factory complexes and canal basins have been repurposed into vibrant cultural quarters, museums, and residential hubs. The Ironbridge Gorge, home to the world’s first cast-iron bridge erected in 1779, was designated a UNESCO World Heritage site in 1986. Preserving these historic monuments provides vital educational resources and fosters civic pride, while driving a thriving heritage tourism economy.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "multiple-choice" as const,
+        questionText: "Which natural resource combination enabled the rapid industrialization of the West Midlands?",
+        options: [
+          "A) Gold, copper, and natural gas.",
+          "B) Coal, iron ore, and limestone.",
+          "C) Timber, petroleum, and shale.",
+          "D) Granite, tin, and clean spring water."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 1 explicitly mentions 'Fueled by abundant deposits of coal, iron ore, and limestone situated in close geographic proximity'."
+      },
+      {
+        questionNumber: 2,
+        questionType: "multiple-choice" as const,
+        questionText: "Why was the canal network so essential before the era of steam railways?",
+        options: [
+          "A) It served as the primary source of drinking water for factory workers.",
+          "B) It allowed the efficient bulk transport of heavy raw materials.",
+          "C) It was built exclusively to transport wealthy tourists.",
+          "D) It generated hydroelectric power for iron foundries."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 states 'the canal system enabled the efficient bulk transport of raw materials and heavy manufactured goods'."
+      },
+      {
+        questionNumber: 3,
+        questionType: "true-false-not-given" as const,
+        questionText: "The 'Black Country' received its name from the dark soil used for farming in the region.",
+        correctAnswer: "False",
+        explanation: "Paragraph 2 notes it was named 'because of the dense black smoke generated by thousands of iron foundries, brickworks, and coal mines'."
+      },
+      {
+        questionNumber: 4,
+        questionType: "true-false-not-given" as const,
+        questionText: "The Ironbridge was designated a UNESCO World Heritage site in 1986.",
+        correctAnswer: "True",
+        explanation: "Paragraph 3 explicitly states: 'The Ironbridge Gorge... was designated a UNESCO World Heritage site in 1986.'"
+      },
+      {
+        questionNumber: 5,
+        questionType: "true-false-not-given" as const,
+        questionText: "All historical factory complexes in Birmingham have been converted into commercial shopping malls.",
+        correctAnswer: "False",
+        explanation: "Paragraph 3 explains that former factory complexes 'have been repurposed into vibrant cultural quarters, museums, and residential hubs', not strictly shopping malls."
+      }
+    ]
+  },
+  {
+    id: "cambridge19-t1p3",
+    title: "Cambridge 19 T1P3: AI Revolution in Medicine",
+    passageTitle: "Cambridge IELTS 19 Test 1 Passage 3: The AI Revolution in Medicine and Diagnostics",
+    difficulty: "hard" as const,
+    part: 3,
+    passageText: `The application of artificial intelligence (AI) and machine learning in clinical medicine represents one of the most promising frontiers in modern healthcare. By analyzing vast datasets of medical imaging, genomic sequences, and electronic health records, deep learning algorithms are demonstrating diagnostic accuracy that equals—and in some specialized domains exceeds—that of veteran human clinicians.
+
+In radiology and oncology, deep convolutional neural networks trained on millions of mammograms and MRI scans can detect micro-tumors at stages far earlier than the human eye can perceive. Early detection dramatically improves patient survival rates and reduces the reliance on invasive surgical interventions. Furthermore, in drug discovery, generative AI models can simulate molecular interactions in seconds, reducing the timeline for identifying viable pharmaceutical candidates from years to months.
+
+Despite these breakthroughs, integrating AI into routine clinical workflows presents substantial ethical, legal, and operational hurdles. High among these is the 'algorithmic transparency' problem. Because deep neural networks learn complex patterns without explicit human programming, clinicians often cannot ascertain the precise logic behind an AI recommendation. This opacity complicates legal liability when diagnostic errors occur. Furthermore, algorithms trained predominantly on demographic data from high-income nations may exhibit diagnostic bias when applied to diverse global populations. To fulfill its potential, AI must be implemented as an assistive tool that augments human clinical judgment rather than replaces it.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "multiple-choice" as const,
+        questionText: "What key advantage does AI offer in radiology according to the text?",
+        options: [
+          "A) It eliminates the need for expensive MRI machinery.",
+          "B) It detects subtle micro-tumors at earlier stages than human eyes.",
+          "C) It performs invasive surgeries automatically without surgeons.",
+          "D) It reduces the cost of hospital beds for oncology patients."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 states that neural networks 'can detect micro-tumors at stages far earlier than the human eye can perceive'."
+      },
+      {
+        questionNumber: 2,
+        questionType: "multiple-choice" as const,
+        questionText: "How does generative AI accelerate the pharmaceutical industry?",
+        options: [
+          "A) By manufacturing physical pills automatically.",
+          "B) By simulating molecular interactions to find candidate drugs faster.",
+          "C) By bypassing government safety regulations.",
+          "D) By conducting clinical trials on digital avatars."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 explains 'generative AI models can simulate molecular interactions in seconds, reducing the timeline for identifying viable pharmaceutical candidates'."
+      },
+      {
+        questionNumber: 3,
+        questionType: "true-false-not-given" as const,
+        questionText: "Deep neural networks provide step-by-step written explanations for every diagnosis they generate.",
+        correctAnswer: "False",
+        explanation: "Paragraph 3 highlights the 'algorithmic transparency problem' noting 'clinicians often cannot ascertain the precise logic behind an AI recommendation'."
+      },
+      {
+        questionNumber: 4,
+        questionType: "true-false-not-given" as const,
+        questionText: "Diagnostic algorithms trained only on specific demographics may exhibit bias when applied globally.",
+        correctAnswer: "True",
+        explanation: "Paragraph 3 states 'algorithms trained predominantly on demographic data from high-income nations may exhibit diagnostic bias when applied to diverse global populations.'"
+      },
+      {
+        questionNumber: 5,
+        questionType: "true-false-not-given" as const,
+        questionText: "Medical insurance companies have officially banned AI diagnostics in European hospitals.",
+        correctAnswer: "Not Given",
+        explanation: "The passage discusses ethical and legal hurdles, but does not state that insurance companies have officially banned AI diagnostics in Europe."
+      }
+    ]
+  },
+  {
+    id: "cambridge19-t2p1",
+    title: "Cambridge 19 T2P1: Making Modern Cities Liveable",
+    passageTitle: "Cambridge IELTS 19 Test 2 Passage 1: How to Make Modern Cities Liveable",
+    difficulty: "easy" as const,
+    part: 1,
+    passageText: `Rapid urbanization over the past century has transformed the global landscape, with over half of the world's population currently residing in urban centers. While cities are powerful engines of economic innovation and cultural expression, they also face unprecedented challenges regarding traffic congestion, air pollution, and social isolation. City planners and urban designers are increasingly adopting human-centric principles to make modern cities more liveable, resilient, and sustainable.
+
+A cornerstone of liveable urban design is the '15-minute city' concept, popularized by urban scholars in recent years. The core premise is that all residents should be able to access their daily essential needs—such as grocery stores, schools, parks, healthcare clinics, and workplaces—within a 15-minute walk or bicycle ride from their homes. This model drastically reduces dependence on private automobiles, thereby lowering urban greenhouse gas emissions and encouraging active mobility.
+
+In addition to mobility reform, integrating green infrastructure plays a pivotal role in urban well-being. Urban green spaces, such as pocket parks, rooftop gardens, and tree-lined avenues, help mitigate the 'urban heat island' effect caused by concrete and asphalt absorption. Furthermore, access to nature within cities has been empirically proven to lower stress levels, boost mental health, and foster stronger community cohesion among diverse residents.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "multiple-choice" as const,
+        questionText: "What is the primary goal of the '15-minute city' concept?",
+        options: [
+          "A) To ensure high-speed trains connect all major world capitals within 15 minutes.",
+          "B) To allow residents to reach daily essential amenities within 15 minutes on foot or bike.",
+          "C) To limit car driving speeds inside urban residential areas to 15 kilometers per hour.",
+          "D) To restrict work shifts for municipal workers to 15 hours a week."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 states 'residents should be able to access their daily essential needs... within a 15-minute walk or bicycle ride from their homes.'"
+      },
+      {
+        questionNumber: 2,
+        questionType: "multiple-choice" as const,
+        questionText: "What problem is caused by concrete and asphalt absorbing heat in urban areas?",
+        options: [
+          "A) The urban heat island effect.",
+          "B) The 15-minute mobility barrier.",
+          "C) The concrete erosion phenomenon.",
+          "D) Groundwater contamination."
+        ],
+        correctAnswer: "A",
+        explanation: "Paragraph 3 notes green spaces 'help mitigate the \"urban heat island\" effect caused by concrete and asphalt absorption'."
+      },
+      {
+        questionNumber: 3,
+        questionType: "true-false-not-given" as const,
+        questionText: "More than 50% of the global human population currently lives in urban areas.",
+        correctAnswer: "True",
+        explanation: "Paragraph 1 states 'with over half of the world's population currently residing in urban centers.'"
+      },
+      {
+        questionNumber: 4,
+        questionType: "true-false-not-given" as const,
+        questionText: "Rooftop gardens increase municipal heating bills during winter months.",
+        correctAnswer: "Not Given",
+        explanation: "Paragraph 3 mentions rooftop gardens as green infrastructure, but does not provide information about municipal heating bills."
+      },
+      {
+        questionNumber: 5,
+        questionType: "true-false-not-given" as const,
+        questionText: "Empirical studies confirm that urban green spaces have positive effects on mental health.",
+        correctAnswer: "True",
+        explanation: "Paragraph 3 confirms 'access to nature within cities has been empirically proven to lower stress levels, boost mental health'."
+      }
+    ]
+  },
+  {
+    id: "cambridge19-t2p2",
+    title: "Cambridge 19 T2P2: Evolution of the Compass",
+    passageTitle: "Cambridge IELTS 19 Test 2 Passage 2: The History and Science of the Magnetic Compass",
+    difficulty: "hard" as const,
+    part: 2,
+    passageText: `The magnetic compass is arguably one of the most revolutionary navigational tools in human history. Before its invention, mariners relied on celestial navigation—observing the positions of the sun, North Star, and constellations—to plot their courses across open waters. However, cloud cover, fog, and storm conditions frequently rendered celestial tracking impossible, forcing sailors to remain close to coastlines and severely restricting transoceanic commerce.
+
+The earliest primitive compasses originated in Han Dynasty China around the second century BC. These early devices were constructed from lodestone, a naturally magnetized mineral form of iron oxide. Curiously, lodestones were initially employed not for maritime navigation, but for geomancy and feng shui to harmonize environments. By the Song Dynasty in the eleventh century, Chinese scholars had discovered that iron needles stroked with lodestone retained magnetism and could float in water bowls, pointing reliably toward magnetic north.
+
+The dissemination of magnetic compass technology across the Silk Road and Islamic maritime routes revolutionized global trade and exploration during the Age of Discovery. Western European navigators subsequently mounted magnetic needles on dry cards enclosed in protective brass boxes, integrating gimbals to keep the compass card level amidst tumultuous ocean waves. This innovation enabled European explorers to navigate the Atlantic and Pacific oceans, reshaping global cartography, trade, and geopolitics.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "multiple-choice" as const,
+        questionText: "What major limitation did mariners face prior to the magnetic compass?",
+        options: [
+          "A) Ships lacked wooden rudders.",
+          "B) Celestial navigation was impossible during cloudy or stormy weather.",
+          "C) Maps were kept secret by royal navies.",
+          "D) Sailors were unable to calculate ship speed."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 1 explains 'cloud cover, fog, and storm conditions frequently rendered celestial tracking impossible'."
+      },
+      {
+        questionNumber: 2,
+        questionType: "multiple-choice" as const,
+        questionText: "What material was used to make the earliest Chinese compasses during the Han Dynasty?",
+        options: [
+          "A) Synthetic neodymium magnets.",
+          "B) Naturally magnetized lodestone.",
+          "C) Molten copper alloys.",
+          "D) Polished quartz crystals."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 states early compasses 'were constructed from lodestone, a naturally magnetized mineral form of iron oxide'."
+      },
+      {
+        questionNumber: 3,
+        questionType: "true-false-not-given" as const,
+        questionText: "The earliest Chinese lodestone compasses were originally designed for maritime voyages.",
+        correctAnswer: "False",
+        explanation: "Paragraph 2 states 'lodestones were initially employed not for maritime navigation, but for geomancy and feng shui'."
+      },
+      {
+        questionNumber: 4,
+        questionType: "true-false-not-given" as const,
+        questionText: "Gimbals were added to dry compasses to prevent the needle from becoming demagnetized.",
+        correctAnswer: "False",
+        explanation: "Paragraph 3 notes gimbals were integrated 'to keep the compass card level amidst tumultuous ocean waves', not to prevent demagnetization."
+      },
+      {
+        questionNumber: 5,
+        questionType: "true-false-not-given" as const,
+        questionText: "Song Dynasty scholars used water bowls to allow magnetized needles to rotate freely.",
+        correctAnswer: "True",
+        explanation: "Paragraph 2 states scholars discovered iron needles 'could float in water bowls, pointing reliably toward magnetic north.'"
+      }
+    ]
+  },
+  {
+    id: "cambridge19-t2p3",
+    title: "Cambridge 19 T2P3: Secret Fungal Networks",
+    passageTitle: "Cambridge IELTS 19 Test 2 Passage 3: The Secret Communication Network of Subterranean Fungi",
+    difficulty: "hard" as const,
+    part: 3,
+    passageText: `Beneath the floor of forest ecosystems lies a vast, intricate web of fungal threads known as mycorrhizal networks. Often dubbed the 'Wood Wide Web' by ecologists, these underground fungal hyphae form symbiotic relationships with the roots of trees and plants, connecting individual organisms across kilometers of soil into a single cooperative super-organism.
+
+Through these subterranean conduits, fungi exchange essential nutrients with host trees. Fungi absorb water and key minerals like phosphorus and nitrogen from the soil and deliver them to tree roots; in return, trees supply fungi with carbon-rich sugars produced through canopy photosynthesis. However, mycorrhizal networks facilitate far more than simple nutrient trading. Research demonstrates that trees use the network to send warning signals to neighboring plants when under attack by insect pests or disease pathogens, allowing nearby trees to proactively synthesize defensive chemicals.
+
+Furthermore, older 'mother trees' utilize mycorrhizal connections to nourish younger saplings growing in the shaded understory, transferring vital carbon to ensure their survival until they reach the forest canopy. The discovery of these cooperative fungal networks has fundamentally challenged long-held evolutionary assumptions that forest ecosystems are governed strictly by fierce competition between individual plants, highlighting instead the paramount importance of biological interdependence.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "multiple-choice" as const,
+        questionText: "What do fungi receive from host trees in mycorrhizal symbiosis?",
+        options: [
+          "A) Nitrogen and phosphorus minerals.",
+          "B) Carbon-rich sugars produced by photosynthesis.",
+          "C) Shade and protection from ultraviolet light.",
+          "D) Heavy water molecules from subterranean aquifers."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 states 'in return, trees supply fungi with carbon-rich sugars produced through canopy photosynthesis'."
+      },
+      {
+        questionNumber: 2,
+        questionType: "multiple-choice" as const,
+        questionText: "How do neighboring trees benefit when a plant is attacked by pests?",
+        options: [
+          "A) Fungi destroy the pests directly using toxic spores.",
+          "B) Warning signals sent through the network prompt them to produce defensive chemicals.",
+          "C) Nearby trees shed their leaves immediately to starve insects.",
+          "D) Saplings move their roots away from infected areas."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 explains 'trees use the network to send warning signals... allowing nearby trees to proactively synthesize defensive chemicals.'"
+      },
+      {
+        questionNumber: 3,
+        questionType: "true-false-not-given" as const,
+        questionText: "'Mother trees' use mycorrhizal networks to transmit carbon to shaded saplings.",
+        correctAnswer: "True",
+        explanation: "Paragraph 3 states 'older \"mother trees\" utilize mycorrhizal connections to nourish younger saplings... transferring vital carbon'."
+      },
+      {
+        questionNumber: 4,
+        questionType: "true-false-not-given" as const,
+        questionText: "Mycorrhizal networks are destroyed during severe winter freezes in northern forests.",
+        correctAnswer: "Not Given",
+        explanation: "The passage explains the function and significance of mycorrhizal networks, but does not mention winter freezes destroying them."
+      },
+      {
+        questionNumber: 5,
+        questionType: "true-false-not-given" as const,
+        questionText: "The discovery of mycorrhizal networks reinforced the belief that plants only compete fiercely with one another.",
+        correctAnswer: "False",
+        explanation: "Paragraph 3 states the discovery 'fundamentally challenged long-held evolutionary assumptions that forest ecosystems are governed strictly by fierce competition'."
+      }
+    ]
+  },
+  {
+    id: "cambridge19-t3p1",
+    title: "Cambridge 19 T3P1: Origins & Trade of Silk",
+    passageTitle: "Cambridge IELTS 19 Test 3 Passage 1: The Ancient Origins and Global Trade of Silk",
+    difficulty: "easy" as const,
+    part: 1,
+    passageText: `Silk is widely regarded as one of the most luxurious and historically significant textiles in human civilization. According to Chinese legend, the discovery of sericulture—the cultivation of silkworms for raw silk production—dates back to the third millennium BC, when Empress Leizu accidentally dropped a silkworm cocoon into a cup of hot tea and watched as a shimmering thread unravelled from the softened shell.
+
+For thousands of years, the Chinese empire guarded the secret of sericulture with extreme vigilance. Revealing the method of silkworm breeding or smuggling silkworm eggs out of China was considered high treason, punishable by death. This strict monopoly allowed China to establish the Silk Road, an expansive network of overland trade routes connecting Chang'an (modern-day Xi'an) with the Mediterranean world, India, and the Middle East.
+
+Silk functioned not merely as a high-status luxury commodity for foreign royalty and religious elites, but also as an official international currency. Chinese emperors used bolts of fine silk to pay government tribute, reward military officers, and negotiate diplomatic treaties with nomadic tribes along the northern frontier. The secret of silk production eventually escaped China around the sixth century AD, when Byzantine monks allegedly smuggled silkworm eggs out of Asia hidden inside hollow bamboo walking sticks, establishing silk industries in Europe.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "multiple-choice" as const,
+        questionText: "According to legend, how was sericulture discovered by Empress Leizu?",
+        options: [
+          "A) She observed wild spiders weaving webs in mulberry bushes.",
+          "B) A silkworm cocoon fell into her cup of hot tea and unravelled.",
+          "C) She received a woven silk garment from a foreign ambassador.",
+          "D) She boiled mulberry leaves to extract natural dye."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 1 states 'Empress Leizu accidentally dropped a silkworm cocoon into a cup of hot tea and watched as a shimmering thread unravelled'."
+      },
+      {
+        questionNumber: 2,
+        questionType: "multiple-choice" as const,
+        questionText: "What penalty did the Chinese empire impose for smuggling silkworm eggs?",
+        options: [
+          "A) A heavy financial fine.",
+          "B) Imprisonment in royal mines.",
+          "C) Permanent exile from the empire.",
+          "D) High treason punishable by death."
+        ],
+        correctAnswer: "D",
+        explanation: "Paragraph 2 explicitly states 'smuggling silkworm eggs out of China was considered high treason, punishable by death.'"
+      },
+      {
+        questionNumber: 3,
+        questionType: "true-false-not-given" as const,
+        questionText: "Silk was used by Chinese emperors as a form of official currency and diplomatic payment.",
+        correctAnswer: "True",
+        explanation: "Paragraph 3 notes 'Silk functioned... as an official international currency. Chinese emperors used bolts of fine silk to pay government tribute'."
+      },
+      {
+        questionNumber: 4,
+        questionType: "true-false-not-given" as const,
+        questionText: "Byzantine monks smuggled silkworm eggs out of Asia inside hollow bamboo walking sticks.",
+        correctAnswer: "True",
+        explanation: "Paragraph 3 explains 'Byzantine monks allegedly smuggled silkworm eggs... hidden inside hollow bamboo walking sticks'."
+      },
+      {
+        questionNumber: 5,
+        questionType: "true-false-not-given" as const,
+        questionText: "Modern synthetic silk has completely replaced natural silkworm cultivation across Asia.",
+        correctAnswer: "Not Given",
+        explanation: "The passage deals with ancient history and the Silk Road, and does not mention modern synthetic silk or present-day replacement."
+      }
+    ]
+  },
+  {
+    id: "cambridge19-t3p2",
+    title: "Cambridge 19 T3P2: Swarm Intelligence in Nature",
+    passageTitle: "Cambridge IELTS 19 Test 3 Passage 2: Swarm Intelligence in Nature and Technology",
+    difficulty: "hard" as const,
+    part: 2,
+    passageText: `In nature, some of the most complex collective behaviors are exhibited by social insects—such as ants, honeybees, and termites—that possess relatively rudimentary individual brains. Without a central leader or top-down management structure, colonies of thousands or millions of individuals seamlessly coordinate to build sophisticated architecture, forage for food across vast territories, and defend their nests against predators.
+
+Scientists refer to this phenomenon as 'swarm intelligence.' Swarm intelligence emerges from simple, local interactions among individuals following basic behavioral rules. For example, foraging ants communicate via chemical trails called pheromones. When an ant discovers a food source, it lays down a pheromone trail on its return journey to the nest. Subsequent ants follow the trail, reinforcing it with their own pheromones if food remains present. Over time, the shortest and most efficient path to the food source naturally receives the heaviest concentration of pheromones, optimizing the colony's foraging route automatically.
+
+Computer scientists and engineers are applying swarm intelligence algorithms to solve complex human challenges. In logistics and telecommunications, ant colony optimization algorithms are used to route delivery trucks through congested traffic and direct data packets across complex computer networks. Furthermore, in robotics, researchers are developing autonomous drone swarms that can coordinate search-and-rescue operations in disaster zones without requiring continuous human piloting.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "multiple-choice" as const,
+        questionText: "How do social insects coordinate complex tasks without a central leader?",
+        options: [
+          "A) By following strict genetic telepathy.",
+          "B) Through simple local interactions and behavioral rules.",
+          "C) By imitating the largest member of the colony.",
+          "D) By using high-frequency acoustic signals."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 states 'Swarm intelligence emerges from simple, local interactions among individuals following basic behavioral rules.'"
+      },
+      {
+        questionNumber: 2,
+        questionType: "multiple-choice" as const,
+        questionText: "How do ants identify the most efficient route to a food source?",
+        options: [
+          "A) The queen ant draws a map with soil particles.",
+          "B) The shortest path accumulates the highest concentration of pheromones.",
+          "C) Ants memorize landmark formations visually.",
+          "D) Older ants lead younger ants in single-file lines."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 explains 'the shortest and most efficient path to the food source naturally receives the heaviest concentration of pheromones'."
+      },
+      {
+        questionNumber: 3,
+        questionType: "true-false-not-given" as const,
+        questionText: "Ant colony optimization algorithms are utilized in logistical traffic routing.",
+        correctAnswer: "True",
+        explanation: "Paragraph 3 notes 'ant colony optimization algorithms are used to route delivery trucks through congested traffic'."
+      },
+      {
+        questionNumber: 4,
+        questionType: "true-false-not-given" as const,
+        questionText: "Autonomous drone swarms require a human operator to control each individual drone continuously.",
+        correctAnswer: "False",
+        explanation: "Paragraph 3 highlights autonomous drone swarms that 'can coordinate search-and-rescue operations in disaster zones without requiring continuous human piloting.'"
+      },
+      {
+        questionNumber: 5,
+        questionType: "true-false-not-given" as const,
+        questionText: "Termites use solar heat to regulate moisture levels inside their mound chimneys.",
+        correctAnswer: "Not Given",
+        explanation: "The passage mentions termites as social insects exhibiting swarm intelligence, but does not discuss solar heat regulation in mound chimneys."
+      }
+    ]
+  },
+  {
+    id: "cambridge19-t4p1",
+    title: "Cambridge 19 T4P1: Psychology of Human Motivation",
+    passageTitle: "Cambridge IELTS 19 Test 4 Passage 1: The Psychology of Human Motivation and Cognitive Focus",
+    difficulty: "easy" as const,
+    part: 1,
+    passageText: `Understanding what drives human motivation and sustained cognitive focus is a central subject in contemporary educational psychology. For decades, traditional incentive structures relied heavily on extrinsic motivators—external rewards such as monetary bonuses, high letter grades, or public praise, as well as external punishments like deadlines and reprimands.
+
+However, groundbreaking research by psychologists Edward Deci and Richard Ryan led to the formulation of Self-Determination Theory (SDT), which highlights the superior power of intrinsic motivation. Intrinsic motivation refers to engaging in an activity purely for its inherent satisfaction, curiosity, or personal growth, rather than for an external payoff. According to SDT, fostering deep intrinsic motivation requires satisfying three core psychological needs: autonomy (feeling in control of one's choices), competence (feeling capable and effective), and relatedness (feeling connected to others).
+
+In academic environments, students who experience high levels of intrinsic motivation demonstrate greater cognitive flexibility, deeper conceptual understanding, and higher resilience when encountering difficult problem-solving tasks. To cultivate these conditions, progressive educators are redesigning learning spaces to offer students choice in project topics, constructive actionable feedback rather than rigid numerical grades, and collaborative group environments.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "multiple-choice" as const,
+        questionText: "Which of the following is an example of an extrinsic motivator according to the text?",
+        options: [
+          "A) Inherent curiosity about a subject.",
+          "B) Personal growth and self-fulfillment.",
+          "C) External monetary bonuses and letter grades.",
+          "D) A sense of deep enjoyment during learning."
+        ],
+        correctAnswer: "C",
+        explanation: "Paragraph 1 defines extrinsic motivators as 'external rewards such as monetary bonuses, high letter grades, or public praise'."
+      },
+      {
+        questionNumber: 2,
+        questionType: "multiple-choice" as const,
+        questionText: "What are the three core psychological needs identified in Self-Determination Theory?",
+        options: [
+          "A) Wealth, fame, and influence.",
+          "B) Autonomy, competence, and relatedness.",
+          "C) Memory, speed, and endurance.",
+          "D) Discipline, obedience, and competition."
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 states SDT requires 'satisfying three core psychological needs: autonomy... competence... and relatedness'."
+      },
+      {
+        questionNumber: 3,
+        questionType: "true-false-not-given" as const,
+        questionText: "Intrinsic motivation refers to performing a task for external financial gain.",
+        correctAnswer: "False",
+        explanation: "Paragraph 2 states 'Intrinsic motivation refers to engaging in an activity purely for its inherent satisfaction... rather than for an external payoff.'"
+      },
+      {
+        questionNumber: 4,
+        questionType: "true-false-not-given" as const,
+        questionText: "Intrinsically motivated students show greater resilience when tackling difficult tasks.",
+        correctAnswer: "True",
+        explanation: "Paragraph 3 notes intrinsically motivated students 'demonstrate greater cognitive flexibility... and higher resilience when encountering difficult problem-solving tasks.'"
+      },
+      {
+        questionNumber: 5,
+        questionType: "true-false-not-given" as const,
+        questionText: "Self-Determination Theory was originally developed at Oxford University in 1950.",
+        correctAnswer: "Not Given",
+        explanation: "The passage mentions Edward Deci and Richard Ryan developed SDT, but does not state the university or exact year 1950."
+      }
+    ]
+  }
+];
+
+export const SAMPLE_READING_PASSAGES: ReadingMaterial[] = [
+  ...CAMBRIDGE_19_READING_TESTS,
   {
     id: "deep-ocean",
     title: "Exploring the Deep: Hydrothermal Vents and Extremophiles",
+    passageTitle: "Exploring the Deep: Hydrothermal Vents and Extremophiles",
     difficulty: "hard" as const,
     part: 3,
     passageText: `Deep beneath the ocean’s surface, far beyond the reach of sunlight, lies an environment once believed to be completely devoid of life. In 1977, oceanographers exploring the Galapagos Rift made a groundbreaking discovery: hydrothermal vents spewing superheated, mineral-rich water from beneath the earth's crust. Surprisingly, these underwater chimneys were surrounded by thriving communities of bizarre organisms, including giant tube worms, blind shrimp, and unique crabs.
@@ -72,6 +626,7 @@ Scientific interest in extremophiles extends far beyond oceanography. Astrobiolo
   {
     id: "urban-agri",
     title: "The Rise of Urban Agriculture: Cultivating the Concrete Jungle",
+    passageTitle: "The Rise of Urban Agriculture: Cultivating the Concrete Jungle",
     difficulty: "hard" as const,
     part: 2,
     passageText: `As global populations increasingly concentrate in urban centers, the traditional paradigm of agricultural production is undergoing a profound shift. Urban agriculture, defined as the cultivation of crops and rearing of animals within city limits, has transformed from a niche community hobby into a critical mechanism for modern food security and environmental sustainability.
@@ -134,6 +689,7 @@ However, the widespread implementation of urban agriculture is not without signi
   {
     id: "local-library",
     title: "The Local Library: A Community Hub",
+    passageTitle: "The Local Library: A Community Hub",
     difficulty: "easy" as const,
     part: 1,
     passageText: `Modern public libraries are much more than just places to borrow books. Today, they serve as active community hubs that offer many different services for people of all ages. In many towns and cities, the local library has become the heart of the community, helping people learn, connect, and access technology.
@@ -440,6 +996,241 @@ To mitigate these risks, legal scholars and computer scientists are advocating f
         explanation: "Paragraph 4 explains that implementing safeguards 'often meets resistance from private contractors who claim intellectual property rights over their algorithms.'"
       }
     ]
+  },
+  {
+    id: "form-filling-plan-practice",
+    title: "University Innovation Center Registration & Facility Map",
+    passageTitle: "University Innovation Center: Registration Process and Facility Layout",
+    difficulty: "easy" as const,
+    part: 1,
+    passageText: `The newly inaugurated University Innovation Center serves as an incubator for student entrepreneurs and technology researchers. To gain access to the facilities, all undergraduate and postgraduate students must complete an online orientation form and submit a project proposal.
+
+Once registered, members receive a digital security badge granting 24-hour access to the main workspace. The building is divided into three primary zones. Section A, located on the ground level, houses high-speed 3D printers, laser cutters, and electronics workstations. Section B, on the second floor, contains collaborative soundproof meeting rooms equipped with interactive whiteboards and video conferencing software. Finally, Section C on the roof terrace provides an open eco-cafe and relaxation lounge designed to foster casual networking among student founders.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "form-filling" as const,
+        questionText: "Complete the form: Before obtaining access, students must complete an online ________ and submit a project proposal.",
+        maxWords: "NO MORE THAN TWO WORDS",
+        inputPlaceholder: "Type orientation name...",
+        correctAnswer: "orientation form",
+        explanation: "Paragraph 1 states: 'students must complete an online orientation form and submit a project proposal.'"
+      },
+      {
+        questionNumber: 2,
+        questionType: "sentence-completion" as const,
+        questionText: "Members receive a digital security badge that provides ________ access to the main workspace.",
+        maxWords: "NO MORE THAN TWO WORDS",
+        inputPlaceholder: "Type access duration...",
+        correctAnswer: "24-hour",
+        explanation: "Paragraph 2 states: 'members receive a digital security badge granting 24-hour access...'"
+      },
+      {
+        questionNumber: 3,
+        questionType: "plan-labeling" as const,
+        questionText: "Refer to Section A on the facility map. Which equipment is located in Section A on the ground floor?",
+        diagramUrl: "https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=600&q=80",
+        options: [
+          "A) 3D printers, laser cutters, and electronics workstations",
+          "B) Soundproof meeting rooms with video conferencing",
+          "C) Open eco-cafe and relaxation lounge",
+          "D) Administrative accounting offices"
+        ],
+        correctAnswer: "A",
+        explanation: "Paragraph 2 states: 'Section A, located on the ground level, houses high-speed 3D printers, laser cutters, and electronics workstations.'"
+      },
+      {
+        questionNumber: 4,
+        questionType: "plan-labeling" as const,
+        questionText: "Which section on the second floor provides collaborative soundproof meeting rooms?",
+        options: [
+          "A) Section A",
+          "B) Section B",
+          "C) Section C",
+          "D) Outdoor Courtyard"
+        ],
+        correctAnswer: "B",
+        explanation: "Paragraph 2 states: 'Section B, on the second floor, contains collaborative soundproof meeting rooms.'"
+      }
+    ]
+  },
+  {
+    id: "headings-yes-no-practice",
+    title: "The Future of Smart Grid Power Networks",
+    passageTitle: "The Future of Smart Grid Power Networks and Renewable Integration",
+    difficulty: "hard" as const,
+    part: 2,
+    passageText: `Paragraph A: Overcoming Intermittency
+The transition toward 100% renewable energy grids faces a fundamental technical bottleneck: intermittency. Solar panels only generate electricity during daylight hours, while wind turbines depend on unpredictable atmospheric airflow. To prevent widespread grid collapse, energy engineers are deploying utility-scale lithium-ion and flow batteries capable of storing gigawatts of excess power produced during peak generation times for redistribution during periods of low production.
+
+Paragraph B: Artificial Intelligence Optimization
+In addition to battery storage, modern electrical grids are utilizing machine learning algorithms to balance supply and demand in real time. Smart meters installed in residential households communicate directly with local power stations, predicting usage spikes and dynamically adjusting electricity tariffs. By encouraging consumers to run high-energy appliances during off-peak hours, AI optimization minimizes grid strain without requiring expensive infrastructure overhauls.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "matching-headings" as const,
+        questionText: "Select the most appropriate heading for Paragraph A:",
+        options: [
+          "i. Addressing Renewable Intermittency with Utility-Scale Batteries",
+          "ii. The History of Fossil Fuel Generators",
+          "iii. Household Electricity Bill Reduction",
+          "iv. Wind Turbine Rotor Design Improvements"
+        ],
+        correctAnswer: "i",
+        explanation: "Paragraph A describes overcoming renewable intermittency using lithium-ion and flow batteries."
+      },
+      {
+        questionNumber: 2,
+        questionType: "matching-headings" as const,
+        questionText: "Select the most appropriate heading for Paragraph B:",
+        options: [
+          "i. Balancing Grid Demand using AI and Dynamic Smart Meters",
+          "ii. Building High-Voltage Transmission Towers",
+          "iii. The Environmental Hazards of Battery Disposal",
+          "iv. Hydroelectric Storage Dams"
+        ],
+        correctAnswer: "i",
+        explanation: "Paragraph B details machine learning algorithms, smart meters, and dynamic tariff optimization."
+      },
+      {
+        questionNumber: 3,
+        questionType: "yes-no-not-given" as const,
+        questionText: "Is intermittency a major technical challenge when integrating solar and wind power into electricity grids?",
+        correctAnswer: "Yes",
+        explanation: "Paragraph A explicitly notes that grid transition faces a fundamental bottleneck: intermittency."
+      },
+      {
+        questionNumber: 4,
+        questionType: "yes-no-not-given" as const,
+        questionText: "Do AI algorithms completely eliminate the need for electrical engineers in power plants?",
+        correctAnswer: "No",
+        explanation: "Paragraph B states AI minimizes grid strain, but does not claim human engineers are eliminated."
+      }
+    ]
+  },
+  {
+    id: "sentence-completion-practice",
+    title: "Cambridge 19 Special: Marine Biology & Coral Reef Conservation",
+    passageTitle: "Cambridge IELTS 19 Special: Coral Reef Restoration Techniques",
+    difficulty: "easy" as const,
+    part: 1,
+    passageText: `Coral reefs are among the most biodiverse marine ecosystems on Earth, harboring over 25 percent of all marine life despite covering less than 0.1 percent of the ocean floor. However, climate change, rising sea temperatures, and ocean acidification have caused severe global coral bleaching events.
+
+To restore degraded reefs, marine biologists have pioneered a procedure known as coral micro-fragmentation. Scientists slice living coral colonies into tiny fragments using a specialized diamond-bladed saw. This process triggers a rapid healing response, causing the fragments to grow up to 40 times faster than undisturbed coral colonies. Once matured, these fragments are fused together on artificial reef structures and outplanted directly into damaged coastal marine reserves.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "sentence-completion" as const,
+        questionText: "Complete the sentence: Coral reefs support over 25 percent of all marine species while occupying less than ________ of the ocean floor.",
+        maxWords: "NO MORE THAN THREE WORDS",
+        inputPlaceholder: "Type area percentage...",
+        correctAnswer: "0.1 percent",
+        explanation: "Paragraph 1 states coral reefs cover 'less than 0.1 percent of the ocean floor.'"
+      },
+      {
+        questionNumber: 2,
+        questionType: "sentence-completion" as const,
+        questionText: "Complete the sentence: Scientists cut living coral into small fragments using a diamond-bladed ________.",
+        maxWords: "NO MORE THAN TWO WORDS",
+        inputPlaceholder: "Type tool name...",
+        correctAnswer: "saw",
+        explanation: "Paragraph 2 notes scientists 'slice living coral colonies into tiny fragments using a specialized diamond-bladed saw.'"
+      },
+      {
+        questionNumber: 3,
+        questionType: "short-answer" as const,
+        questionText: "How much faster do coral fragments grow following micro-fragmentation?",
+        maxWords: "NO MORE THAN THREE WORDS",
+        inputPlaceholder: "Type multiplier speed...",
+        correctAnswer: "40 times faster",
+        explanation: "Paragraph 2 states micro-fragmentation causes them to 'grow up to 40 times faster'."
+      }
+    ]
+  },
+  {
+    id: "plan-map-labeling-practice",
+    title: "Cambridge 19 Special: Botanical Garden Masterplan & Visitor Route",
+    passageTitle: "Cambridge IELTS 19 Special: Royal Botanical Garden Layout and Navigation",
+    difficulty: "easy" as const,
+    part: 1,
+    passageText: `The Royal Botanical Garden spans 50 hectares and is organized into four distinct visitor zones surrounding a central glass greenhouse. Entering through the South Gate, visitors first encounter Zone 1, which houses native European temperate flora and an alpine rockery. To the east, Zone 2 features a raised boardwalk traversing a protected wetland habitat filled with water lilies and migratory birds.
+
+Continuing north across the central stone bridge brings visitors to Zone 3, where a geothermal glasshouse maintains tropical rainforest humidity year-round. Finally, located in the northwestern quad, Zone 4 features a medicinal herb library and educational amphitheater where daily horticulture lectures are conducted.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "plan-labeling" as const,
+        questionText: "Refer to the Botanical Garden Masterplan. Which zone is located directly inside the South Gate?",
+        diagramUrl: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=600&q=80",
+        options: [
+          "A) Zone 1 (Native European flora & alpine rockery)",
+          "B) Zone 2 (Protected wetland boardwalk)",
+          "C) Zone 3 (Geothermal glasshouse)",
+          "D) Zone 4 (Medicinal herb library)"
+        ],
+        correctAnswer: "A",
+        explanation: "Paragraph 1 states: 'Entering through the South Gate, visitors first encounter Zone 1...'"
+      },
+      {
+        questionNumber: 2,
+        questionType: "map-labeling" as const,
+        questionText: "Which feature is located in the northwestern quad of the garden layout?",
+        options: [
+          "A) Zone 4 Medicinal herb library and educational amphitheater",
+          "B) South Gate Entrance",
+          "C) East Boardwalk",
+          "D) Central Stone Bridge"
+        ],
+        correctAnswer: "A",
+        explanation: "Paragraph 2 states: 'located in the northwestern quad, Zone 4 features a medicinal herb library...'"
+      },
+      {
+        questionNumber: 3,
+        questionType: "diagram-labeling" as const,
+        questionText: "What type of environment is maintained inside the glasshouse in Zone 3?",
+        options: [
+          "A) Geothermal tropical rainforest humidity",
+          "B) Freezing arctic tundra temperatures",
+          "C) Arid desert sand dunes",
+          "D) Submerged saltwater aquarium"
+        ],
+        correctAnswer: "A",
+        explanation: "Paragraph 2 states: 'Zone 3, where a geothermal glasshouse maintains tropical rainforest humidity...'"
+      }
+    ]
+  },
+  {
+    id: "yes-no-notgiven-practice",
+    title: "Cambridge 19 Special: Linguistic Relativity & Human Thought",
+    passageTitle: "Cambridge IELTS 19 Special: Does Language Shape Mind and Perception?",
+    difficulty: "hard" as const,
+    part: 3,
+    passageText: `The Sapir-Whorf hypothesis, originally proposed in the early twentieth century, posits that the structure of a language fundamentally shapes or restricts the cognitive processes and worldview of its speakers. While radical linguistic determinism—the belief that language completely dictates what thoughts are possible—has been largely rejected by modern cognitive scientists, milder forms of linguistic relativity have gained strong empirical support.
+
+For example, linguistic studies on color perception demonstrate that native speakers of languages with distinct terminology for light blue and dark blue (such as Russian) categorize visual color gradients faster than speakers of languages that combine both shades under a single umbrella term (such as English). Similarly, speakers of indigenous languages that utilize cardinal directions (north, south, east, west) rather than egocentric coordinates (left, right) possess superior spatial orientation skills.`,
+    questions: [
+      {
+        questionNumber: 1,
+        questionType: "yes-no-not-given" as const,
+        questionText: "Do modern cognitive scientists reject the idea that language completely limits all possible human thoughts?",
+        correctAnswer: "Yes",
+        explanation: "Paragraph 1 states that radical linguistic determinism 'has been largely rejected by modern cognitive scientists'."
+      },
+      {
+        questionNumber: 2,
+        questionType: "yes-no-not-given" as const,
+        questionText: "Does the author state that learning a second language doubles a person's intelligence IQ score?",
+        correctAnswer: "No",
+        explanation: "The passage discusses color perception and spatial orientation, but does not claim second language acquisition doubles IQ scores."
+      },
+      {
+        questionNumber: 3,
+        questionType: "yes-no-not-given" as const,
+        questionText: "Are Russian speakers able to distinguish visual color shades of blue faster due to distinct linguistic terms?",
+        correctAnswer: "Yes",
+        explanation: "Paragraph 2 states Russian speakers 'categorize visual color gradients faster than speakers of languages that combine both shades...'"
+      }
+    ]
   }
 ];
 
@@ -654,6 +1445,257 @@ export const SAMPLE_SPEAKING_CUES = [
 ];
 
 export const SAMPLE_LISTENING_MATERIALS: ListeningMaterial[] = [
+  {
+    id: "std-listening-sec1",
+    title: "Section 1: Community Sports Complex Registration",
+    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+    difficulty: "easy" as const,
+    part: 1,
+    test_metadata: {
+      section_number: 1,
+      topic: "Community Sports Complex Registration",
+      context_type: "conversation",
+      target_band: "6.0 - 9.0"
+    },
+    audio_script: {
+      speakers: ["Receptionist (Sarah)", "Customer (Jacob)"],
+      transcript: "Sarah: Good morning, welcome to Riverside Sports Complex. How can I help you today?\nJacob: Hi, I'd like to sign up for a monthly membership and register my details. My surname is Mkere, spelled M-K-E-R-E.\nSarah: Thanks, Jacob. We offer two tiers: peak is $75 per month, but our standard off-peak membership is $55 per month.\nJacob: I'll take the standard $55 monthly option, please.\nSarah: Great. As part of your standard membership, access to the swimming pool and badminton courts is completely free. Badminton courts are located in the East Wing on the first floor.\nJacob: Where are the locker rooms located?\nSarah: Walk past reception and you will find the locker rooms directly opposite the main pool. You must enter a four-digit passcode on the keypad to lock your locker.\nJacob: Perfect. Can I also reserve a squash court for 4:00 PM today?\nSarah: Let me check... Ah, a local swimming club booked the 4:00 PM slot, but 5:30 PM is available.\nJacob: Let me book 5:30 PM then."
+    },
+    audioScript: "Sarah: Good morning, welcome to Riverside Sports Complex. How can I help you today?\nJacob: Hi, I'd like to sign up for a monthly membership and register my details. My surname is Mkere, spelled M-K-E-R-E.\nSarah: Thanks, Jacob. We offer two tiers: peak is $75 per month, but our standard off-peak membership is $55 per month.\nJacob: I'll take the standard $55 monthly option, please.\nSarah: Great. As part of your standard membership, access to the swimming pool and badminton courts is completely free. Badminton courts are located in the East Wing on the first floor.\nJacob: Where are the locker rooms located?\nSarah: Walk past reception and you will find the locker rooms directly opposite the main pool. You must enter a four-digit passcode on the keypad to lock your locker.\nJacob: Perfect. Can I also reserve a squash court for 4:00 PM today?\nSarah: Let me check... Ah, a local swimming club booked the 4:00 PM slot, but 5:30 PM is available.\nJacob: Let me book 5:30 PM then.",
+    questions: [
+      {
+        id: "1",
+        questionNumber: 1,
+        type: "FORM_NOTE_TABLE_FLOWCHART_SUMMARY_COMPLETION",
+        questionType: "FORM_NOTE_TABLE_FLOWCHART_SUMMARY_COMPLETION",
+        instruction: "Complete the form below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+        prompt_text: "Customer Surname: ______",
+        questionText: "Customer Surname: ______",
+        options: [],
+        correct_answer: "Mkere",
+        correctAnswer: "Mkere",
+        acceptable_synonyms: ["Mkere", "MKERE"],
+        acceptableSynonyms: ["Mkere", "MKERE"],
+        explanation: "The speaker spells out the surname M-K-E-R-E directly in the transcript."
+      },
+      {
+        id: "2",
+        questionNumber: 2,
+        type: "MULTIPLE_CHOICE_SINGLE",
+        questionType: "MULTIPLE_CHOICE_SINGLE",
+        instruction: "Choose the correct letter, A, B, or C.",
+        prompt_text: "Why did Jacob choose the second membership option?",
+        questionText: "Why did Jacob choose the second membership option?",
+        options: ["A. Close to public transport", "B. Cheaper monthly rate ($55)", "C. Quieter environment"],
+        correct_answer: "B",
+        correctAnswer: "B",
+        acceptable_synonyms: ["B"],
+        acceptableSynonyms: ["B"],
+        explanation: "The speaker chooses the $55 standard option which is cheaper than the $75 peak rate."
+      },
+      {
+        id: "3",
+        questionNumber: 3,
+        type: "MULTIPLE_CHOICE_MULTI",
+        questionType: "MULTIPLE_CHOICE_MULTI",
+        instruction: "Choose TWO options, A-E. Which TWO facilities are included free in the standard membership?",
+        prompt_text: "Which TWO facilities are free of charge for standard members?",
+        questionText: "Which TWO facilities are free of charge for standard members?",
+        options: ["A. Sauna room", "B. Swimming pool", "C. Personal trainer", "D. Badminton courts", "E. Hydrotherapy spa"],
+        correct_answer: "B, D",
+        correctAnswer: "B, D",
+        acceptable_synonyms: ["B, D", "D, B", "B,D", "D,B", "B and D"],
+        acceptableSynonyms: ["B, D", "D, B", "B,D", "D,B", "B and D"],
+        explanation: "The receptionist states access to the swimming pool and badminton courts is completely free for standard members."
+      },
+      {
+        id: "4",
+        questionNumber: 4,
+        type: "MATCHING",
+        questionType: "MATCHING",
+        instruction: "Where are the following facilities located? Choose the correct letter, A, B, or C.",
+        prompt_text: "Badminton Courts Location",
+        questionText: "Badminton Courts Location",
+        options: ["A. Main Atrium Ground Floor", "B. East Wing First Floor", "C. Basement Gym"],
+        correct_answer: "B",
+        correctAnswer: "B",
+        acceptable_synonyms: ["B"],
+        acceptableSynonyms: ["B"],
+        explanation: "The receptionist explains that badminton courts are located in the East Wing on the first floor."
+      },
+      {
+        id: "5",
+        questionNumber: 5,
+        type: "PLAN_MAP_DIAGRAM_LABELLING",
+        questionType: "PLAN_MAP_DIAGRAM_LABELLING",
+        instruction: "Look at the sports facility layout. Identify the location of the Locker Rooms.",
+        prompt_text: "Locker Rooms Location",
+        questionText: "Locker Rooms Location",
+        diagramUrl: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=600&q=80",
+        options: ["A. Next to East Entrance", "B. Directly opposite the main pool", "C. Behind Squash Courts"],
+        correct_answer: "B",
+        correctAnswer: "B",
+        acceptable_synonyms: ["B"],
+        acceptableSynonyms: ["B"],
+        explanation: "Sarah gives directions: 'Walk past reception and you will find the locker rooms directly opposite the main pool.'"
+      },
+      {
+        id: "6",
+        questionNumber: 6,
+        type: "SENTENCE_COMPLETION",
+        questionType: "SENTENCE_COMPLETION",
+        instruction: "Complete the sentence below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER.",
+        prompt_text: "Members must enter a four-digit ______ on the keypad to lock their assigned locker.",
+        questionText: "Members must enter a four-digit ______ on the keypad to lock their assigned locker.",
+        options: [],
+        correct_answer: "passcode",
+        correctAnswer: "passcode",
+        acceptable_synonyms: ["passcode", "code", "PIN"],
+        acceptableSynonyms: ["passcode", "code", "PIN"],
+        explanation: "Sarah explicitly states that members enter a four-digit passcode on the locker lock keypad."
+      },
+      {
+        id: "7",
+        questionNumber: 7,
+        type: "SHORT_ANSWER",
+        questionType: "SHORT_ANSWER",
+        instruction: "Answer the question below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER.",
+        prompt_text: "At what time is Jacob's court booking confirmed?",
+        questionText: "At what time is Jacob's court booking confirmed?",
+        options: [],
+        correct_answer: "5:30 PM",
+        correctAnswer: "5:30 PM",
+        acceptable_synonyms: ["5:30 PM", "5:30 pm", "5:30"],
+        acceptableSynonyms: ["5:30 PM", "5:30 pm", "5:30"],
+        explanation: "Jacob asks for 4:00 PM, but Sarah corrects that a swim club booked it, so they finalize 5:30 PM."
+      }
+    ]
+  },
+  {
+    id: "std-listening-sec4",
+    title: "Section 4: Green Roof Urban Environmental Engineering",
+    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+    difficulty: "hard" as const,
+    part: 4,
+    test_metadata: {
+      section_number: 4,
+      topic: "Green Roof Urban Environmental Engineering",
+      context_type: "monologue",
+      target_band: "6.0 - 9.0"
+    },
+    audio_script: {
+      speakers: ["Professor David Vance"],
+      transcript: "Good morning. In today's university lecture on environmental engineering, we examine urban microclimates and green roof design.\nConventional dark rooftops absorb solar radiation due to low surface albedo, driving the urban heat island phenomenon. To counteract this, modern architecture employs green roof technology.\nGreen roofs are categorized into two primary systems: extensive and intensive. Lightweight extensive roofs use a shallow substrate layer under 15 centimeters deep, usually planted with hardy sedum species that demonstrate remarkable drought resistance.\nIn contrast, intensive green roofs feature deeper soil layers over 30 centimeters, supporting trees and public gardens, though requiring reinforced load-bearing concrete pillars.\nEmpirical studies demonstrate that well-engineered green roofs retain up to 70 percent of summer stormwater runoff, significantly mitigating urban flash flooding.\nFurthermore, by lowering roof surface temperatures during extreme summer heatwaves, green roofs decrease building air conditioning loads, yielding substantial energy savings. Finally, municipal authorities encourage widespread adoption by granting developers valuable tax rebates."
+    },
+    audioScript: "Good morning. In today's university lecture on environmental engineering, we examine urban microclimates and green roof design.\nConventional dark rooftops absorb solar radiation due to low surface albedo, driving the urban heat island phenomenon. To counteract this, modern architecture employs green roof technology.\nGreen roofs are categorized into two primary systems: extensive and intensive. Lightweight extensive roofs use a shallow substrate layer under 15 centimeters deep, usually planted with hardy sedum species that demonstrate remarkable drought resistance.\nIn contrast, intensive green roofs feature deeper soil layers over 30 centimeters, supporting trees and public gardens, though requiring reinforced load-bearing concrete pillars.\nEmpirical studies demonstrate that well-engineered green roofs retain up to 70 percent of summer stormwater runoff, significantly mitigating urban flash flooding.\nFurthermore, by lowering roof surface temperatures during extreme summer heatwaves, green roofs decrease building air conditioning loads, yielding substantial energy savings. Finally, municipal authorities encourage widespread adoption by granting developers valuable tax rebates.",
+    questions: [
+      {
+        id: "s4-q1",
+        questionNumber: 1,
+        type: "FORM_NOTE_TABLE_FLOWCHART_SUMMARY_COMPLETION",
+        questionType: "FORM_NOTE_TABLE_FLOWCHART_SUMMARY_COMPLETION",
+        instruction: "Complete the notes below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+        prompt_text: "Conventional rooftops absorb solar radiation due to low surface ______.",
+        questionText: "Conventional rooftops absorb solar radiation due to low surface ______.",
+        options: [],
+        correct_answer: "albedo",
+        correctAnswer: "albedo",
+        acceptable_synonyms: ["albedo", "reflectance"],
+        acceptableSynonyms: ["albedo", "reflectance"],
+        explanation: "The lecturer explains that low surface albedo causes conventional rooftops to absorb heat."
+      },
+      {
+        id: "s4-q2",
+        questionNumber: 2,
+        type: "FORM_NOTE_TABLE_FLOWCHART_SUMMARY_COMPLETION",
+        questionType: "FORM_NOTE_TABLE_FLOWCHART_SUMMARY_COMPLETION",
+        instruction: "Complete the sentence. Write NO MORE THAN TWO WORDS AND/OR A NUMBER.",
+        prompt_text: "Lightweight extensive green roofs use a substrate depth of less than ______ centimeters.",
+        questionText: "Lightweight extensive green roofs use a substrate depth of less than ______ centimeters.",
+        options: [],
+        correct_answer: "15",
+        correctAnswer: "15",
+        acceptable_synonyms: ["15", "fifteen", "15 cm"],
+        acceptableSynonyms: ["15", "fifteen", "15 cm"],
+        explanation: "Professor Vance specifies extensive green roofs use a substrate layer under 15 centimeters deep."
+      },
+      {
+        id: "s4-q3",
+        questionNumber: 3,
+        type: "MULTIPLE_CHOICE_SINGLE",
+        questionType: "MULTIPLE_CHOICE_SINGLE",
+        instruction: "Choose the correct letter, A, B, or C.",
+        prompt_text: "What percentage of summer stormwater runoff can a well-designed green roof retain?",
+        questionText: "What percentage of summer stormwater runoff can a well-designed green roof retain?",
+        options: ["A. Up to 40%", "B. Up to 70%", "C. Exactly 90%"],
+        correct_answer: "B",
+        correctAnswer: "B",
+        acceptable_synonyms: ["B"],
+        acceptableSynonyms: ["B"],
+        explanation: "The transcript states empirical studies show retention of up to 70 percent of summer stormwater runoff."
+      },
+      {
+        id: "s4-q4",
+        questionNumber: 4,
+        type: "MULTIPLE_CHOICE_MULTI",
+        questionType: "MULTIPLE_CHOICE_MULTI",
+        instruction: "Choose TWO options, A-E. Which TWO characteristics of sedum plants are highlighted by the lecturer?",
+        prompt_text: "Which TWO qualities make sedum plants ideal for extensive roofs?",
+        questionText: "Which TWO qualities make sedum plants ideal for extensive roofs?",
+        options: ["A. Remarkable drought resistance", "B. Rapid tree height growth", "C. Suitability for shallow soil", "D. Need for synthetic fertilizer", "E. Attraction of invasive pests"],
+        correct_answer: "A, C",
+        correctAnswer: "A, C",
+        acceptable_synonyms: ["A, C", "C, A", "A,C", "C,A"],
+        acceptableSynonyms: ["A, C", "C, A", "A,C", "C,A"],
+        explanation: "The lecture highlights sedum plants for their drought resistance and suitability in shallow substrate under 15cm."
+      },
+      {
+        id: "s4-q5",
+        questionNumber: 5,
+        type: "MATCHING",
+        questionType: "MATCHING",
+        instruction: "Match intensive green roof systems to their key requirement.",
+        prompt_text: "Intensive Green Roof Systems Requirement",
+        questionText: "Intensive Green Roof Systems Requirement",
+        options: ["A. Reinforced load-bearing concrete pillars", "B. Synthetic plastic turf", "C. Glass canopy shelter"],
+        correct_answer: "A",
+        correctAnswer: "A",
+        acceptable_synonyms: ["A"],
+        acceptableSynonyms: ["A"],
+        explanation: "The speaker states intensive roofs feature deep soil and trees, requiring load-bearing concrete pillars."
+      },
+      {
+        id: "s4-q6",
+        questionNumber: 6,
+        type: "SENTENCE_COMPLETION",
+        questionType: "SENTENCE_COMPLETION",
+        instruction: "Complete the sentence below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER.",
+        prompt_text: "Green roofs decrease air conditioning costs during heatwaves by lowering exterior roof surface ______.",
+        questionText: "Green roofs decrease air conditioning costs during heatwaves by lowering exterior roof surface ______.",
+        options: [],
+        correct_answer: "temperatures",
+        correctAnswer: "temperatures",
+        acceptable_synonyms: ["temperatures", "temperature", "heat"],
+        acceptableSynonyms: ["temperatures", "temperature", "heat"],
+        explanation: "The lecturer explains that lowering roof surface temperatures reduces air conditioning load."
+      },
+      {
+        id: "s4-q7",
+        questionNumber: 7,
+        type: "SHORT_ANSWER",
+        questionType: "SHORT_ANSWER",
+        instruction: "Answer the question below. Write NO MORE THAN TWO WORDS AND/OR A NUMBER.",
+        prompt_text: "What major incentive do municipal authorities offer to developers who install green roofs?",
+        questionText: "What major incentive do municipal authorities offer to developers who install green roofs?",
+        options: [],
+        correct_answer: "tax rebates",
+        correctAnswer: "tax rebates",
+        acceptable_synonyms: ["tax rebates", "tax rebate", "rebates"],
+        acceptableSynonyms: ["tax rebates", "tax rebate", "rebates"],
+        explanation: "The lecture concludes by noting city councils encourage adoption by granting developers tax rebates."
+      }
+    ]
+  },
   {
     id: "listening-1",
     title: "Academic Seminar: Research Methodology",
@@ -881,6 +1923,98 @@ export const SAMPLE_LISTENING_MATERIALS: ListeningMaterial[] = [
         ],
         correctAnswer: "C",
         explanation: "The presentation concludes that solid-state spin qubits operating at slightly higher temperatures will reduce cryostat strain by approximately half."
+      }
+    ]
+  },
+  {
+    id: "listening-printing-p4",
+    title: "Part 4 Lecture: History of the Printing Press",
+    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3",
+    audioScript: "Good morning, everyone. In today's Part 4 university lecture on media history, we will explore the evolution of printing, from early woodblock techniques to Johannes Gutenberg's movable type press in 15th-century Europe.\n\nBefore Gutenberg, books were copied manually by monastic scribes, making them rare luxury items accessible only to religious institutions and kings. Gutenberg's revolutionary contribution in 1440 was not the press itself, but the durable metal alloy used to cast individual letters—combining lead, tin, and antimony.\n\nThis innovation allowed over 20 million book volumes to be printed within 50 years, causing book prices to drop dramatically, democratizing literacy across Europe, and fueling both the scientific revolution and political reform.",
+    difficulty: "hard" as const,
+    part: 4,
+    questions: [
+      {
+        id: "l6-q1",
+        questionText: "Before Gutenberg's invention, how were books produced?",
+        options: [
+          "A) Printed using stone blocks",
+          "B) Copied manually by monastic scribes",
+          "C) Engraved on copper sheets",
+          "D) Imported from ancient Asian traders"
+        ],
+        correctAnswer: "B",
+        explanation: "The lecturer explicitly states that before Gutenberg, books were copied by hand by monastic scribes."
+      },
+      {
+        id: "l6-q2",
+        questionText: "What key innovation did Gutenberg develop around 1440?",
+        options: [
+          "A) A steam-powered printing press",
+          "B) Reusable durable metal alloy type",
+          "C) Synthetic paper from wood pulp",
+          "D) Waterproof black ink"
+        ],
+        correctAnswer: "B",
+        explanation: "Gutenberg created a unique alloy combining lead, tin, and antimony to cast durable reusable letters."
+      },
+      {
+        id: "l6-q3",
+        questionText: "How many book volumes were printed across Europe within 50 years of the invention?",
+        options: [
+          "A) Approximately 500,000",
+          "B) Over 20 million volumes",
+          "C) Over 100 million volumes",
+          "D) Exactly 1 million volumes"
+        ],
+        correctAnswer: "B",
+        explanation: "The lecturer mentions that over 20 million book volumes were produced within 50 years."
+      }
+    ]
+  },
+  {
+    id: "listening-urban-ecology-p4",
+    title: "Part 4 Academic Monologue: Urban Ecology & Wildlife Adaptation",
+    audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3",
+    audioScript: "Today's environmental biology lecture focuses on urban ecology—specifically how wild animal populations adapt to dense human infrastructure.\n\nHistorically, urbanization was viewed as entirely destructive to biodiversity. However, recent longitudinal studies reveal that certain opportunistic species, such as urban foxes, peregrine falcons, and raccoons, exhibit rapid physiological and behavioral adaptations.\n\nFor instance, urban peregrine falcons utilize skyscraper ledges as artificial cliff faces for nesting, while preying on abundant city pigeon populations. Meanwhile, cognitive tests indicate that urban raccoons solve complex food container latches significantly faster than their rural counterparts due to continuous problem-solving opportunities in urban waste systems.",
+    difficulty: "hard" as const,
+    part: 4,
+    questions: [
+      {
+        id: "l7-q1",
+        questionText: "How do urban peregrine falcons adapt to metropolitan landscapes?",
+        options: [
+          "A) They build nests inside subway tunnels.",
+          "B) They nest on skyscraper ledges like natural cliffs.",
+          "C) They migrate south during winter months.",
+          "D) They feed exclusively on insects around streetlamps."
+        ],
+        correctAnswer: "B",
+        explanation: "The lecturer states falcons use skyscraper ledges as artificial cliff faces for nesting."
+      },
+      {
+        id: "l7-q2",
+        questionText: "Why do urban raccoons solve food container latches faster than rural raccoons?",
+        options: [
+          "A) They have larger brain capacity from birth.",
+          "B) They receive training from animal shelters.",
+          "C) Constant problem-solving in city waste systems sharpens their cognition.",
+          "D) Their diet contains higher protein levels."
+        ],
+        correctAnswer: "C",
+        explanation: "The lecture highlights that continuous problem-solving opportunities in city waste systems enhance their problem-solving speeds."
+      },
+      {
+        id: "l7-q3",
+        questionText: "What was the traditional historical view of urbanization's effect on wildlife?",
+        options: [
+          "A) It was entirely beneficial for all species.",
+          "B) It was viewed as completely destructive to biodiversity.",
+          "C) It caused animals to double their body weight.",
+          "D) It had no measurable impact on animal behavior."
+        ],
+        correctAnswer: "B",
+        explanation: "The speaker notes that historically, urbanization was viewed as entirely destructive to biodiversity."
       }
     ]
   }

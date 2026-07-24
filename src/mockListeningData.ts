@@ -1,9 +1,20 @@
+import { IELTSQuestionType } from "./types";
+
+export const ieltsListeningBandTable: Record<number, number> = {
+  40: 9.0, 39: 9.0, 38: 8.5, 37: 8.5, 36: 8.0, 35: 8.0, 34: 7.5, 33: 7.5, 32: 7.5,
+  30: 7.0, 31: 7.0, 28: 6.5, 29: 6.5, 26: 6.0, 27: 6.0, 23: 5.5, 24: 5.5, 25: 5.5,
+  18: 5.0, 19: 5.0, 20: 5.0, 21: 5.0, 22: 5.0, 16: 4.5, 17: 4.5, 13: 4.0, 14: 4.0, 15: 4.0
+};
+
 export interface MockListeningQuestion {
   questionNumber: number;
   section: number; // 1, 2, 3, 4
-  questionType: "multiple-choice" | "short-answer" | "gap-fill";
+  questionType: IELTSQuestionType | string;
   questionText: string;
   options?: string[];
+  maxWords?: string;
+  inputPlaceholder?: string;
+  diagramUrl?: string;
   correctAnswer: string;
   explanation: string;
 }
@@ -29,7 +40,7 @@ export const MOCK_LISTENING_SECTIONS: MockListeningSection[] = [
     title: "Section 2: Community Recreation Center Orientation",
     audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
     description: "A monologue introducing local community services and fitness memberships.",
-    audioScript: "Welcome, everyone, to the annual orientation for the Oakwood Recreation Center. My name is Susan, and I am the facility director here. Today, I want to take you through our newly renovated facilities and explain our membership plans.\n\nFirst, let's talk about our fitness center. We have expanded our cardio suite by adding fifteen new treadmills and ten cross-trainers. The main gymnasium is open daily from six AM until ten PM on weekdays, and eight AM until eight PM on weekends.\n\nNext, our Olympic-sized swimming pool is one of our pride features. Please note that the pool undergoes chemical cleaning every Tuesday morning between eight AM and eleven AM, during which it is closed to the public. For families, we have a family swim slot every Saturday afternoon from one PM to four PM, where children can bring inflatable toys.\n\nFinally, let's discuss memberships. Our standard 'Active' plan costs forty-five pounds monthly. However, we offer a fifteen percent discount for students and senior citizens over sixty. To register, simply visit our front desk with a valid ID and proof of status."
+    audioScript: "Welcome, everyone, to the annual orientation for the Oakwood Recreation Center. My name is Susan, and I am the facility director here. Today, I want to take you through our newly renovated facilities and explain our membership plans.\n\nFirst, looking at the center floor plan: as you enter through the main entrance, the Reception Desk is directly in front of you. To the left of reception is Room A, which houses our new Cardio Suite equipped with fifteen treadmills. Directly behind reception in Room B is the Olympic-sized swimming pool. To the right of reception in Room C is our Group Dance and Yoga Studio.\n\nNext, regarding pool schedules: please note that the pool undergoes chemical cleaning every Tuesday morning between eight AM and eleven AM, during which it is closed to the public. For families, we have a family swim slot every Saturday afternoon from one PM to four PM, where children can bring inflatable toys.\n\nFinally, let's discuss memberships. Our standard 'Active' plan costs forty-five pounds monthly. However, we offer a fifteen percent discount for students and senior citizens over sixty. To register, simply visit our front desk with a valid ID and proof of status."
   },
   {
     section: 3,
@@ -48,389 +59,452 @@ export const MOCK_LISTENING_SECTIONS: MockListeningSection[] = [
 ];
 
 export const MOCK_LISTENING_QUESTIONS: MockListeningQuestion[] = [
-  // --- SECTION 1 (1 - 10) ---
+  // --- SECTION 1 (Questions 1 - 10) ---
+  // QUESTION TYPE: FORM FILLING (Q1-Q5)
   {
     questionNumber: 1,
     section: 1,
-    questionType: "multiple-choice",
-    questionText: "What is the street name of the advertised apartment?",
-    options: ["A) Elm Avenue", "B) Oak Avenue", "C) Maple Street", "D) Pine Crescent"],
-    correctAnswer: "B",
-    explanation: "The tenant asks about the apartment on 'Oak Avenue' and the agent confirms it is at '42 Oak Avenue'."
+    questionType: "form-filling",
+    questionText: "Complete the Rental Enquiry Form: Street Address of Property: ________ Oak Avenue.",
+    maxWords: "A NUMBER ONLY",
+    inputPlaceholder: "e.g. 42",
+    correctAnswer: "42",
+    explanation: "The agent confirms the apartment is located at '42 Oak Avenue'."
   },
   {
     questionNumber: 2,
     section: 1,
-    questionType: "multiple-choice",
-    questionText: "What is the monthly rent for the flat?",
-    options: ["A) 750 pounds", "B) 800 pounds", "C) 850 pounds", "D) 1200 pounds"],
-    correctAnswer: "C",
-    explanation: "The rental agent states the rent is '850 pounds per month'."
+    questionType: "form-filling",
+    questionText: "Complete the Rental Enquiry Form: Monthly Rent: £________ per month.",
+    maxWords: "A NUMBER ONLY",
+    inputPlaceholder: "e.g. 850",
+    correctAnswer: "850",
+    explanation: "The agent explicitly states the monthly rent is '850 pounds'."
   },
   {
     questionNumber: 3,
     section: 1,
-    questionType: "multiple-choice",
-    questionText: "What is included in the monthly rent?",
-    options: ["A) Gas bills only", "B) Electricity bills only", "C) Water rates only", "D) All utility bills"],
-    correctAnswer: "C",
-    explanation: "The agent states: 'That includes water rates, but electricity and gas bills are separate.'"
+    questionType: "form-filling",
+    questionText: "Complete the Rental Enquiry Form: Utility included in rent: ________.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "e.g. water",
+    correctAnswer: "water",
+    explanation: "The agent says rent includes 'water rates'."
   },
   {
     questionNumber: 4,
     section: 1,
-    questionType: "multiple-choice",
-    questionText: "How much is the required security deposit?",
-    options: ["A) 850 pounds", "B) 1000 pounds", "C) 1200 pounds", "D) 1500 pounds"],
-    correctAnswer: "C",
-    explanation: "The agent says: 'We require a standard deposit of 1200 pounds.'"
+    questionType: "form-filling",
+    questionText: "Complete the Rental Enquiry Form: Security Deposit Amount: £________.",
+    maxWords: "A NUMBER ONLY",
+    inputPlaceholder: "e.g. 1200",
+    correctAnswer: "1200",
+    explanation: "The agent confirms a standard deposit of '1200 pounds'."
   },
   {
     questionNumber: 5,
     section: 1,
-    questionType: "multiple-choice",
-    questionText: "What is the minimum standard contract period requested by the landlord?",
-    options: ["A) 6 months", "B) 12 months", "C) 18 months", "D) 24 months"],
-    correctAnswer: "B",
-    explanation: "The agent says: 'The landlord is looking for a minimum twelve-month agreement.'"
+    questionType: "form-filling",
+    questionText: "Complete the Rental Enquiry Form: Minimum Contract Period: ________ months.",
+    maxWords: "A NUMBER ONLY",
+    inputPlaceholder: "e.g. 12",
+    correctAnswer: "12",
+    explanation: "The agent states the landlord asks for a 'minimum twelve-month agreement'."
   },
+
+  // QUESTION TYPE: NOTE COMPLETION / SENTENCE COMPLETION (Q6-Q10)
   {
     questionNumber: 6,
     section: 1,
-    questionType: "multiple-choice",
-    questionText: "Which break clause can be added to the contract for extra flexibility?",
-    options: ["A) 3-month", "B) 6-month", "C) 9-month", "D) No break clause is possible"],
-    correctAnswer: "B",
-    explanation: "The agent says: 'However, we can add a six-month break clause if you prefer some flexibility.'"
+    questionType: "note-completion",
+    questionText: "Tenant can request a six-month ________ clause for added contract flexibility.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type missing word...",
+    correctAnswer: "break",
+    explanation: "The agent mentions adding a 'six-month break clause'."
   },
   {
     questionNumber: 7,
     section: 1,
-    questionType: "multiple-choice",
-    questionText: "How is the property furnished?",
-    options: ["A) Fully furnished", "B) Unfurnished", "C) Semi-furnished", "D) Luxury furnished"],
-    correctAnswer: "C",
-    explanation: "The agent states: 'It is semi-furnished.'"
+    questionType: "note-completion",
+    questionText: "The flat is semi-furnished and includes major white goods such as a ________ machine.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type appliance name...",
+    correctAnswer: "washing",
+    explanation: "The agent lists 'a washing machine, fridge-freezer, and oven'."
   },
   {
     questionNumber: 8,
     section: 1,
-    questionType: "multiple-choice",
-    questionText: "Which of the following furniture items is NOT provided in the flat?",
-    options: ["A) Washing machine", "B) Oven", "C) Sofa", "D) Fridge-freezer"],
-    correctAnswer: "C",
-    explanation: "The agent notes it includes white goods but 'you will need to bring your own bed and sofa.'"
+    questionType: "note-completion",
+    questionText: "The prospective tenant will need to bring their own bed and ________.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type furniture item...",
+    correctAnswer: "sofa",
+    explanation: "The agent states tenant needs to bring 'their own bed and sofa'."
   },
   {
     questionNumber: 9,
     section: 1,
-    questionType: "multiple-choice",
-    questionText: "On which day of the week is the viewing scheduled?",
-    options: ["A) Tuesday", "B) Wednesday", "C) Thursday", "D) Friday"],
-    correctAnswer: "C",
-    explanation: "The prospective tenant says: 'Thursday at three PM works perfectly for me. Let's schedule that.'"
+    questionType: "sentence-completion",
+    questionText: "The chosen viewing appointment is scheduled for ________ afternoon.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type day of week...",
+    correctAnswer: "Thursday",
+    explanation: "The tenant agrees to 'Thursday at three PM'."
   },
   {
     questionNumber: 10,
     section: 1,
-    questionType: "multiple-choice",
-    questionText: "What time is the viewing appointment set for?",
-    options: ["A) 10:00 AM", "B) 12:00 PM", "C) 3:00 PM", "D) 5:00 PM"],
-    correctAnswer: "C",
-    explanation: "The appointment is scheduled for Thursday afternoon at 'three PM'."
+    questionType: "sentence-completion",
+    questionText: "The viewing appointment time on Thursday is at ________ PM.",
+    maxWords: "A NUMBER OR WORD",
+    inputPlaceholder: "e.g. 3 or three",
+    correctAnswer: "3",
+    explanation: "The viewing is at 3 PM (three PM)."
   },
 
-  // --- SECTION 2 (11 - 20) ---
+  // --- SECTION 2 (Questions 11 - 20) ---
+  // QUESTION TYPE: PLAN / MAP LABELING (Q11-Q15)
   {
     questionNumber: 11,
     section: 2,
-    questionType: "multiple-choice",
-    questionText: "What is the name of the recreation center?",
-    options: ["A) Maplewood", "B) Oakwood", "C) Pinewood", "D) Elmwood"],
-    correctAnswer: "B",
-    explanation: "Susan welcomes everyone to the 'Oakwood Recreation Center'."
+    questionType: "plan-labeling",
+    questionText: "Refer to the Oakwood Recreation Center Layout. Which room is located to the left of reception (Room A)?",
+    diagramUrl: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=600&q=80",
+    options: [
+      "A) Cardio Suite with 15 treadmills",
+      "B) Olympic-sized Swimming Pool",
+      "C) Group Dance and Yoga Studio",
+      "D) Cafeteria and Lounge"
+    ],
+    correctAnswer: "A",
+    explanation: "The director states: 'To the left of reception is Room A, which houses our new Cardio Suite.'"
   },
   {
     questionNumber: 12,
     section: 2,
-    questionType: "multiple-choice",
-    questionText: "What is Susan's job title at the facility?",
-    options: ["A) Gym Instructor", "B) Facility Director", "C) Head Lifeguard", "D) Front Desk Receptionist"],
+    questionType: "plan-labeling",
+    questionText: "Which facility is positioned directly behind the reception desk in Room B?",
+    diagramUrl: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=600&q=80",
+    options: [
+      "A) Cardio Suite",
+      "B) Olympic-sized swimming pool",
+      "C) Group Dance and Yoga Studio",
+      "D) Sauna and Steam room"
+    ],
     correctAnswer: "B",
-    explanation: "Susan states: 'My name is Susan, and I am the facility director here.'"
+    explanation: "The director states: 'Directly behind reception in Room B is the Olympic-sized swimming pool.'"
   },
   {
     questionNumber: 13,
     section: 2,
-    questionType: "multiple-choice",
-    questionText: "How many new treadmills have been added to the cardio suite?",
-    options: ["A) 5", "B) 10", "C) 15", "D) 20"],
-    correctAnswer: "C",
-    explanation: "The monologue mentions adding 'fifteen new treadmills'."
+    questionType: "plan-labeling",
+    questionText: "Room C on the right side of reception is designated as the ________.",
+    diagramUrl: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=600&q=80",
+    maxWords: "NO MORE THAN THREE WORDS",
+    inputPlaceholder: "Type room designation...",
+    correctAnswer: "Group Dance and Yoga Studio",
+    explanation: "The audio script states Room C is 'our Group Dance and Yoga Studio'."
   },
   {
     questionNumber: 14,
     section: 2,
-    questionType: "multiple-choice",
-    questionText: "What time does the gymnasium close on weekdays?",
-    options: ["A) 8:00 PM", "B) 9:00 PM", "C) 10:00 PM", "D) Midnight"],
-    correctAnswer: "C",
-    explanation: "The gym is open daily 'from six AM until ten PM on weekdays'."
+    questionType: "plan-labeling",
+    questionText: "On which day of the week is the swimming pool closed for chemical maintenance between 8 AM and 11 AM?",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type day...",
+    correctAnswer: "Tuesday",
+    explanation: "The director mentions chemical cleaning occurs 'every Tuesday morning'."
   },
   {
     questionNumber: 15,
     section: 2,
-    questionType: "multiple-choice",
-    questionText: "What time does the gym open on weekends?",
-    options: ["A) 6:00 AM", "B) 7:00 AM", "C) 8:00 AM", "D) 9:00 AM"],
-    correctAnswer: "C",
-    explanation: "On weekends, the gymnasium opens at 'eight AM' and closes at eight PM."
+    questionType: "plan-labeling",
+    questionText: "Family swim sessions occur every Saturday afternoon between 1 PM and ________ PM.",
+    maxWords: "A NUMBER ONLY",
+    inputPlaceholder: "e.g. 4",
+    correctAnswer: "4",
+    explanation: "Family swim is 'every Saturday afternoon from one PM to four PM'."
   },
+
+  // QUESTION TYPE: MATCHING (Q16-Q20)
   {
     questionNumber: 16,
     section: 2,
-    questionType: "multiple-choice",
-    questionText: "On which day is the swimming pool closed in the morning for chemical cleaning?",
-    options: ["A) Monday", "B) Tuesday", "C) Wednesday", "D) Thursday"],
-    correctAnswer: "B",
-    explanation: "The pool undergoes chemical cleaning 'every Tuesday morning'."
+    questionType: "matching",
+    questionText: "Match the membership plan: 'Standard Active Plan monthly cost without discounts.'",
+    options: ["A) 15 pounds", "B) 30 pounds", "C) 45 pounds", "D) 60 pounds"],
+    correctAnswer: "C",
+    explanation: "The director confirms: 'Our standard Active plan costs forty-five pounds monthly.'"
   },
   {
     questionNumber: 17,
     section: 2,
-    questionType: "multiple-choice",
-    questionText: "What time slot is reserved for family swim sessions on Saturdays?",
-    options: ["A) 10:00 AM to 12:00 PM", "B) 1:00 PM to 4:00 PM", "C) 2:00 PM to 5:00 PM", "D) All day Saturday"],
-    correctAnswer: "B",
-    explanation: "Family swim is 'every Saturday afternoon from one PM to four PM'."
+    questionType: "matching",
+    questionText: "Match the discount percentage available for students and senior citizens over 60:",
+    options: ["A) 5 percent", "B) 10 percent", "C) 15 percent", "D) 25 percent"],
+    correctAnswer: "C",
+    explanation: "The speaker states: 'we offer a fifteen percent discount for students and senior citizens over sixty.'"
   },
   {
     questionNumber: 18,
     section: 2,
-    questionType: "multiple-choice",
-    questionText: "How much does the standard 'Active' membership plan cost monthly?",
-    options: ["A) 35 pounds", "B) 40 pounds", "C) 45 pounds", "D) 50 pounds"],
-    correctAnswer: "C",
-    explanation: "The standard Active plan costs 'forty-five pounds monthly'."
+    questionType: "matching",
+    questionText: "Match the weekday opening time for the gym facility:",
+    options: ["A) 6 AM", "B) 7 AM", "C) 8 AM", "D) 9 AM"],
+    correctAnswer: "A",
+    explanation: "The main gym is open from 'six AM until ten PM on weekdays'."
   },
   {
     questionNumber: 19,
     section: 2,
-    questionType: "multiple-choice",
-    questionText: "What discount is offered for students and seniors?",
-    options: ["A) 10%", "B) 15%", "C) 20%", "D) 25%"],
+    questionType: "matching",
+    questionText: "Match the weekend opening time for the gym facility:",
+    options: ["A) 6 AM", "B) 8 AM", "C) 10 AM", "D) 12 PM"],
     correctAnswer: "B",
-    explanation: "They offer a 'fifteen percent discount' for students and senior citizens."
+    explanation: "The script mentions weekend hours are 'eight AM until eight PM'."
   },
   {
     questionNumber: 20,
     section: 2,
-    questionType: "multiple-choice",
-    questionText: "What is the minimum age to qualify for the senior citizen discount?",
-    options: ["A) 55", "B) 60", "C) 65", "D) 70"],
-    correctAnswer: "B",
-    explanation: "The discount is for 'senior citizens over sixty'."
+    questionType: "matching",
+    questionText: "What requirement must be presented at the front desk to register for membership?",
+    options: [
+      "A) Valid ID and proof of status",
+      "B) Medical check certificate",
+      "C) Two passport photographs",
+      "D) Recommendation letter from a doctor"
+    ],
+    correctAnswer: "A",
+    explanation: "The speaker advises bringing 'a valid ID and proof of status'."
   },
 
-  // --- SECTION 3 (21 - 30) ---
+  // --- SECTION 3 (Questions 21 - 30) ---
+  // QUESTION TYPE: MULTIPLE CHOICE (Q21-Q25)
   {
     questionNumber: 21,
     section: 3,
     questionType: "multiple-choice",
-    questionText: "What is the primary topic of Liam and Clara's research project?",
-    options: ["A) Magnetic levitation technology", "B) High-speed rail systems", "C) Electric car batteries", "D) Solar powered airplanes"],
+    questionText: "What is the topic of Liam and Clara's joint engineering research project?",
+    options: [
+      "A) Solar-powered aircraft design",
+      "B) High-speed rail systems",
+      "C) Autonomous maritime vessels",
+      "D) Wind turbine blade materials"
+    ],
     correctAnswer: "B",
-    explanation: "The professor welcomes them to discuss their research project on 'high-speed rail systems'."
+    explanation: "The professor welcomes them to check progress on 'high-speed rail systems'."
   },
   {
     questionNumber: 22,
     section: 3,
     questionType: "multiple-choice",
-    questionText: "What is the maximum word limit for the joint project report?",
-    options: ["A) 2000 words", "B) 2500 words", "C) 3000 words", "D) 4000 words"],
+    questionText: "What word limit constraint was set for their final research paper?",
+    options: [
+      "A) 1,500 words",
+      "B) 2,000 words",
+      "C) 3,000 words",
+      "D) 5,000 words"
+    ],
     correctAnswer: "C",
-    explanation: "The professor mentions their 'word limit of three thousand words'."
+    explanation: "The professor mentions: 'given your word limit of three thousand words...'"
   },
   {
     questionNumber: 23,
     section: 3,
     questionType: "multiple-choice",
-    questionText: "What does the professor suggest the students focus on?",
-    options: ["A) Constructing rail tracks", "B) Energy consumption per passenger-kilometer", "C) Global ticket sales comparisons", "D) Architectural depot designs"],
+    questionText: "What focus does the professor strongly recommend for their comparative analysis?",
+    options: [
+      "A) Land acquisition costs for railway lines",
+      "B) Energy consumption per passenger-kilometer",
+      "C) Passenger ticket pricing models",
+      "D) Noise pollution mitigation along urban tracks"
+    ],
     correctAnswer: "B",
-    explanation: "The professor advises focusing on 'energy consumption per passenger-kilometer' as it is quantifiable and fits engineering syllabus."
+    explanation: "The professor suggests 'focusing on the energy consumption per passenger-kilometer'."
   },
   {
     questionNumber: 24,
     section: 3,
     questionType: "multiple-choice",
-    questionText: "Which country's high-speed rail data did Clara review?",
-    options: ["A) Japan", "B) France", "C) Germany", "D) China"],
+    questionText: "According to Clara's review of German high-speed rail data, how much energy did electromagnetic brakes recover during deceleration?",
+    options: [
+      "A) Almost 10 percent",
+      "B) Almost 20 percent",
+      "C) Almost 30 percent",
+      "D) Almost 50 percent"
+    ],
     correctAnswer: "C",
-    explanation: "Clara states: 'I reviewed the German high-speed rail data...'"
+    explanation: "Clara states electromagnetic brakes 'recovered almost thirty percent of energy during deceleration'."
   },
   {
     questionNumber: 25,
     section: 3,
     questionType: "multiple-choice",
-    questionText: "How much energy did electromagnetic brakes recover during deceleration?",
-    options: ["A) Almost 10%", "B) Almost 20%", "C) Almost 30%", "D) Almost 40%"],
-    correctAnswer: "C",
-    explanation: "Clara says it recovered 'almost thirty percent of energy'."
+    questionText: "What technical term is used to describe energy recovery during train deceleration?",
+    options: [
+      "A) Friction dissipation",
+      "B) Regenerative braking",
+      "C) Kinetic insulation",
+      "D) Thermal convection"
+    ],
+    correctAnswer: "B",
+    explanation: "The professor explains: 'That recovery is called regenerative braking.'"
   },
+
+  // QUESTION TYPE: MATCHING RESPONSIBILITIES (Q26-Q30)
   {
     questionNumber: 26,
     section: 3,
-    questionType: "multiple-choice",
-    questionText: "What is the specialized name for energy-recovering brakes?",
-    options: ["A) Regenerative braking", "B) Static resistance", "C) Pneumatic friction", "D) Hydraulic compression"],
+    questionType: "matching",
+    questionText: "Match project task: 'Writing the section on energy efficiency metrics'",
+    options: ["A) Liam", "B) Clara", "C) Professor", "D) Both Liam and Clara"],
     correctAnswer: "A",
-    explanation: "The professor states: 'That recovery is called regenerative braking, and it is a crucial theme...'"
+    explanation: "Clara states: 'Liam will write the section on energy efficiency metrics.'"
   },
   {
     questionNumber: 27,
     section: 3,
-    questionType: "multiple-choice",
-    questionText: "In which section of the report should the braking comparison be included?",
-    options: ["A) Section 1", "B) Section 2", "C) Section 3", "D) Conclusion"],
-    correctAnswer: "C",
-    explanation: "The professor advises to 'include that comparison in section three of your report'."
+    questionType: "matching",
+    questionText: "Match project task: 'Compiling the braking system comparisons'",
+    options: ["A) Liam", "B) Clara", "C) Professor", "D) Both Liam and Clara"],
+    correctAnswer: "B",
+    explanation: "Clara says: 'and I'll compile the braking system comparisons.'"
   },
   {
     questionNumber: 28,
     section: 3,
-    questionType: "multiple-choice",
-    questionText: "When is the next milestone deadline?",
-    options: ["A) This Monday", "B) Next Tuesday", "C) Next Friday", "D) In two weeks"],
+    questionType: "matching",
+    questionText: "Match project milestone: 'Submission deadline for introductory chapter outline and data tables'",
+    options: ["A) Next Monday", "B) Next Wednesday", "C) Next Friday", "D) In two weeks"],
     correctAnswer: "C",
-    explanation: "The professor expects the outline 'for your next milestone next Friday'."
+    explanation: "The professor specifies: 'For your next milestone next Friday, I'll expect a detailed outline...'"
   },
   {
     questionNumber: 29,
     section: 3,
-    questionType: "multiple-choice",
-    questionText: "What deliverables are expected by the next deadline?",
-    options: ["A) Final draft of the entire essay", "B) Introductory chapter outline and data tables", "C) Completed slides for the oral presentation", "D) Interview audio files"],
-    correctAnswer: "B",
-    explanation: "The professor expects 'a detailed outline of your introductory chapter and data tables'."
+    questionType: "matching",
+    questionText: "In which report section should the regenerative braking comparison be placed?",
+    options: ["A) Section 1", "B) Section 2", "C) Section 3", "D) Section 4"],
+    correctAnswer: "C",
+    explanation: "The professor advises: 'Make sure to include that comparison in section three of your report.'"
   },
   {
     questionNumber: 30,
     section: 3,
-    questionType: "multiple-choice",
-    questionText: "Which section will Clara be responsible for writing?",
-    options: ["A) Energy efficiency metrics", "B) Braking system comparisons", "C) Introductory history review", "D) Final data calculations"],
-    correctAnswer: "B",
-    explanation: "Clara says: 'Clara will handle the braking system comparisons...'"
+    questionType: "matching",
+    questionText: "What was the main flaw of traditional mechanical brakes mentioned by Clara?",
+    options: [
+      "A) Lost all energy as heat",
+      "B) Caused excessive noise",
+      "C) Wore out within one week",
+      "D) Required hydraulic fluid"
+    ],
+    correctAnswer: "A",
+    explanation: "Clara noted mechanical systems 'lost all of that energy as heat'."
   },
 
-  // --- SECTION 4 (31 - 40) ---
+  // --- SECTION 4 (Questions 31 - 40) ---
+  // QUESTION TYPE: TABLE / NOTE COMPLETION / SENTENCE COMPLETION (Q31-Q40)
   {
     questionNumber: 31,
     section: 4,
-    questionType: "multiple-choice",
-    questionText: "What is the main topic of the university lecture?",
-    options: ["A) Modern media law", "B) Evolution of modern printing", "C) Monastic scribes and literature", "D) History of European libraries"],
-    correctAnswer: "B",
-    explanation: "The lecturer opens: 'In today's lecture on media history, we will explore the evolution of printing...'"
+    questionType: "table-completion",
+    questionText: "Complete the Lecture Notes: Before Gutenberg, handwritten book copying was mostly performed by monastic ________.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type missing noun...",
+    correctAnswer: "scribes",
+    explanation: "The lecturer states copying was 'mostly performed by monastic scribes'."
   },
   {
     questionNumber: 32,
     section: 4,
-    questionType: "multiple-choice",
-    questionText: "Who copied books by hand before the movable type press?",
-    options: ["A) Local volunteers", "B) Academic professors", "C) Monastic scribes", "D) Royal messengers"],
-    correctAnswer: "C",
-    explanation: "The lecturer mentions: '...laborious process mostly performed by monastic scribes.'"
+    questionType: "table-completion",
+    questionText: "Complete the Lecture Notes: Johannes Gutenberg developed movable type printing around the year ________ in Mainz, Germany.",
+    maxWords: "A NUMBER ONLY",
+    inputPlaceholder: "e.g. 1440",
+    correctAnswer: "1440",
+    explanation: "The lecture states it was 'developed around 1440 in Mainz, Germany'."
   },
   {
     questionNumber: 33,
     section: 4,
-    questionType: "multiple-choice",
-    questionText: "Around which year did Johannes Gutenberg develop his movable type press?",
-    options: ["A) 1400", "B) 1440", "C) 1492", "D) 1500"],
-    correctAnswer: "B",
-    explanation: "The press was developed 'around 1440 in Mainz, Germany'."
+    questionType: "sentence-completion",
+    questionText: "Gutenberg created durable type by mixing lead, tin, and ________.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type metal name...",
+    correctAnswer: "antimony",
+    explanation: "The lecturer explains Gutenberg 'combined lead, tin, and antimony'."
   },
   {
     questionNumber: 34,
     section: 4,
-    questionType: "multiple-choice",
-    questionText: "In which city of Germany did Gutenberg carry out his development?",
-    options: ["A) Berlin", "B) Munich", "C) Frankfurt", "D) Mainz"],
-    correctAnswer: "D",
-    explanation: "The press was developed in 'Mainz, Germany'."
+    questionType: "note-completion",
+    questionText: "In 1455, Gutenberg completed printing his famous ________ Line Bible.",
+    maxWords: "NO MORE THAN TWO WORDS",
+    inputPlaceholder: "e.g. Forty-Two",
+    correctAnswer: "Forty-Two",
+    explanation: "The script mentions Gutenberg printed his 'Forty-Two Line Bible'."
   },
   {
     questionNumber: 35,
     section: 4,
-    questionType: "multiple-choice",
-    questionText: "What was Gutenberg's primary, most revolutionary engineering contribution?",
-    options: ["A) The wooden screw press", "B) The oil-based ink formula", "C) The metal alloy for casting letters", "D) The water-powered bookbinder"],
-    correctAnswer: "C",
-    explanation: "The lecturer explains: 'Gutenberg's revolutionary contribution... was the metal alloy used to cast individual letters.'"
+    questionType: "note-completion",
+    questionText: "Within 50 years of Gutenberg's invention, European printing presses produced over ________ million volumes.",
+    maxWords: "A NUMBER ONLY",
+    inputPlaceholder: "e.g. 20",
+    correctAnswer: "20",
+    explanation: "The lecturer states presses were 'producing over twenty million volumes'."
   },
   {
     questionNumber: 36,
     section: 4,
-    questionType: "multiple-choice",
-    questionText: "Which metals were blended in Gutenberg's metal alloy type?",
-    options: ["A) Gold, silver, and bronze", "B) Lead, tin, and antimony", "C) Copper, zinc, and iron", "D) Platinum, nickel, and steel"],
-    correctAnswer: "B",
-    explanation: "Gutenberg 'combined lead, tin, and antimony to create a durable, reusable type'."
+    questionType: "sentence-completion",
+    questionText: "The sudden abundance of books caused a sharp drop in book ________.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type missing word...",
+    correctAnswer: "prices",
+    explanation: "The lecturer states book production led to 'a sharp drop in book prices'."
   },
   {
     questionNumber: 37,
     section: 4,
-    questionType: "multiple-choice",
-    questionText: "What famous book did Gutenberg print in 1455?",
-    options: ["A) The Gutenberg Grammar Guide", "B) The Canterbury Tales", "C) The Forty-Two Line Bible", "D) The Atlas of Modern Europe"],
-    correctAnswer: "C",
-    explanation: "In 1455, Gutenberg 'printed his famous Forty-Two Line Bible'."
+    questionType: "table-completion",
+    questionText: "Mass book production helped democratize knowledge and fueled the ________ revolution.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type adjective...",
+    correctAnswer: "scientific",
+    explanation: "The script notes it 'democratized knowledge, fueled the scientific revolution'."
   },
   {
     questionNumber: 38,
     section: 4,
-    questionType: "multiple-choice",
-    questionText: "Approximately how many volumes were produced in Europe within 50 years of Gutenberg's invention?",
-    options: ["A) 2 million", "B) 5 million", "C) 10 million", "D) 20 million"],
-    correctAnswer: "D",
-    explanation: "The lecture notes that printing presses spread across Europe, 'producing over twenty million volumes.'"
+    questionType: "sentence-completion",
+    questionText: "Ancient East Asian printing originally utilized ________ techniques before metal type.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type technique name...",
+    correctAnswer: "woodblock",
+    explanation: "The lecturer introduces 'woodblock techniques in ancient East Asia'."
   },
   {
     questionNumber: 39,
     section: 4,
-    questionType: "multiple-choice",
-    questionText: "What was a direct societal result of the massive increase in book production?",
-    options: ["A) A steep increase in book prices", "B) A sharp drop in book prices and democratization of knowledge", "C) A ban on foreign translation studies", "D) A rise in religious illiteracy"],
-    correctAnswer: "B",
-    explanation: "The lecturer mentions: 'This massive increase in book production led to a sharp drop in book prices, which in turn democratized knowledge...'"
+    questionType: "note-completion",
+    questionText: "Gutenberg's metal alloy type could withstand high pressure without ________.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type verb/action...",
+    correctAnswer: "warping",
+    explanation: "The script states the type could 'withstand immense pressure without warping'."
   },
   {
     questionNumber: 40,
     section: 4,
-    questionType: "multiple-choice",
-    questionText: "Which historical revolution did Gutenberg's press directly fuel?",
-    options: ["A) The Industrial Revolution", "B) The French Revolution", "C) The Scientific Revolution", "D) The Digital Revolution"],
-    correctAnswer: "C",
-    explanation: "The drop in book prices 'democratized knowledge, fueled the scientific revolution, and transformed political structures.'"
+    questionType: "sentence-completion",
+    questionText: "Overall, printing technology transformed political structures and allowed ________ to spread faster than ever.",
+    maxWords: "ONE WORD ONLY",
+    inputPlaceholder: "Type missing noun...",
+    correctAnswer: "ideas",
+    explanation: "The lecturer concludes: 'Ideas could now spread faster than ever before in human history.'"
   }
 ];
-
-export const ieltsListeningBandTable = (correct: number): number => {
-  if (correct >= 39) return 9.0;
-  if (correct === 38 || correct === 37) return 8.5;
-  if (correct === 36 || correct === 35) return 8.0;
-  if (correct >= 32) return 7.5;
-  if (correct >= 30) return 7.0;
-  if (correct >= 27) return 6.5;
-  if (correct >= 23) return 6.0;
-  if (correct >= 19) return 5.5;
-  if (correct >= 15) return 5.0;
-  if (correct >= 13) return 4.5;
-  if (correct >= 10) return 4.0;
-  if (correct >= 8) return 3.5;
-  if (correct >= 6) return 3.0;
-  if (correct >= 4) return 2.5;
-  return 2.0;
-};

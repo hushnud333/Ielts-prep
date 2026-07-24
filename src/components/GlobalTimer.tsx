@@ -507,8 +507,7 @@ export default function GlobalTimer({ activeTab }: GlobalTimerProps) {
 
             {/* Minimized Float HUD */}
             {!isExpanded && (
-              <motion.button
-                layoutId="global-timer-badge"
+              <button
                 onClick={(e) => {
                   if (dragMovementRef.current) {
                     e.preventDefault();
@@ -545,7 +544,7 @@ export default function GlobalTimer({ activeTab }: GlobalTimerProps) {
                   {formatTime(timeRemaining)}
                 </div>
                 <ChevronRight className="h-3.5 w-3.5 text-zinc-500" />
-              </motion.button>
+              </button>
             )}
           </>
         )}

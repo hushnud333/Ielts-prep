@@ -158,6 +158,46 @@ export default function VocabularyBank() {
   const [showExplanation, setShowExplanation] = useState<boolean>(false);
   const [sessionCompleted, setSessionCompleted] = useState<boolean>(false);
   const [correctCount, setCorrectCount] = useState<number>(0);
+  const [autoPronounce, setAutoPronounce] = useState<boolean>(true);
+
+  // Web Speech API Text-to-Speech Pronunciation
+  const handleSpeak = (text: string, e?: React.MouseEvent) => {
+    if (e) {
+      e.stopPropagation(); // Prevent card flipping when clicking the audio button
+    }
+    if (!text) return;
+    
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      
+      const voices = window.speechSynthesis.getVoices();
+      const englishVoice = voices.find(v => v.lang === "en-US" && v.name.includes("Google")) ||
+                           voices.find(v => v.lang === "en-US") ||
+                           voices.find(v => v.lang.startsWith("en"));
+      if (englishVoice) {
+        utterance.voice = englishVoice;
+      }
+      utterance.rate = 0.85; // Natural learner pace
+      window.speechSynthesis.speak(utterance);
+    } else {
+      console.warn("Speech synthesis is not supported in this browser.");
+    }
+  };
+
+  // Auto-pronounce when a new card is loaded or flipped
+  useEffect(() => {
+    if (activeSubTab === 'practice' && practiceDeck.length > 0 && !sessionCompleted && autoPronounce) {
+      const currentWord = practiceDeck[currentPracticeIndex]?.word;
+      if (currentWord) {
+        const timer = setTimeout(() => {
+          handleSpeak(currentWord);
+        }, 500);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [currentPracticeIndex, practiceDeck, sessionCompleted, autoPronounce, activeSubTab]);
 
   // Quiz states
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
@@ -844,9 +884,8 @@ export default function VocabularyBank() {
             {filteredWords.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" id="dictionary-grid">
                 {filteredWords.map((wordItem) => (
-                  <motion.div
+                  <div
                     key={wordItem.id}
-                    layoutId={`word-card-${wordItem.id}`}
                     className="bg-[#0c0c0c] border border-zinc-800/80 rounded-2xl p-5 hover:border-indigo-500/30 hover:bg-zinc-900/10 transition-all duration-150 relative group flex flex-col justify-between"
                   >
                     {/* Header line with metadata */}
@@ -878,14 +917,23 @@ export default function VocabularyBank() {
                       </div>
 
                       {/* Word Title & Part of Speech */}
-                      <div className="text-left">
-                        <div className="flex items-baseline gap-2">
-                          <h3 className="text-base font-black text-white select-all">{wordItem.word}</h3>
-                          <span className="text-[10px] text-zinc-500 italic font-medium">{wordItem.partOfSpeech}</span>
+                      <div className="text-left flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-baseline gap-2">
+                            <h3 className="text-base font-black text-white select-all">{wordItem.word}</h3>
+                            <span className="text-[10px] text-zinc-500 italic font-medium">{wordItem.partOfSpeech}</span>
+                          </div>
+                          {wordItem.phonetic && (
+                            <p className="text-[10.5px] text-zinc-500 font-mono mt-0.5">{wordItem.phonetic}</p>
+                          )}
                         </div>
-                        {wordItem.phonetic && (
-                          <p className="text-[10.5px] text-zinc-500 font-mono mt-0.5">{wordItem.phonetic}</p>
-                        )}
+                        <button
+                          onClick={() => handleSpeak(wordItem.word)}
+                          className="p-1.5 bg-zinc-900 hover:bg-indigo-600 border border-zinc-800 hover:border-indigo-500 text-zinc-400 hover:text-white rounded-xl transition duration-150 cursor-pointer flex items-center justify-center shrink-0"
+                          title="Listen to pronunciation"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
 
                       {/* Definition */}
@@ -936,7 +984,7 @@ export default function VocabularyBank() {
                         </span>
                       )}
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -992,11 +1040,36 @@ export default function VocabularyBank() {
             {/* Interactive Flashcard deck workspace */}
             {practiceDeck.length > 0 && !sessionCompleted ? (
               <div className="space-y-5" id="practice-card-workspace">
-                {/* Session progress bar */}
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-zinc-400">Card {currentPracticeIndex + 1} of {practiceDeck.length}</span>
-                  <span className="font-mono text-zinc-500">Box {practiceDeck[currentPracticeIndex].box}</span>
+                {/* Session progress bar and configuration */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-zinc-300">Practice Session Progress</span>
+                      <span className="text-[10px] bg-zinc-850 text-zinc-400 font-bold px-1.5 py-0.5 rounded border border-zinc-800">
+                        Box {practiceDeck[currentPracticeIndex].box}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-zinc-500">
+                      Card {currentPracticeIndex + 1} of {practiceDeck.length} • Click anywhere on card to flip
+                    </p>
+                  </div>
+                  
+                  {/* Auto-pronounce toggle */}
+                  <div className="flex items-center gap-2.5 bg-zinc-950 border border-zinc-850 px-3 py-1.5 rounded-xl shrink-0">
+                    <Volume2 className="h-3.5 w-3.5 text-indigo-400" />
+                    <span className="text-[11px] font-bold text-zinc-400">Auto-Pronounce</span>
+                    <label className="relative inline-flex items-center cursor-pointer select-none">
+                      <input 
+                        type="checkbox" 
+                        checked={autoPronounce} 
+                        onChange={(e) => setAutoPronounce(e.target.checked)} 
+                        className="sr-only peer" 
+                      />
+                      <div className="w-8 h-4.5 bg-zinc-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2.5px] after:left-[2.5px] after:bg-zinc-400 after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-indigo-600 peer-checked:after:bg-white"></div>
+                    </label>
+                  </div>
                 </div>
+
                 <div className="h-1.5 bg-zinc-900 rounded-full overflow-hidden">
                   <div 
                     className="h-full bg-indigo-600 rounded-full transition-all duration-300"
@@ -1004,107 +1077,164 @@ export default function VocabularyBank() {
                   ></div>
                 </div>
 
-                {/* The Flashcard Body with animated flip logic */}
+                {/* The Flashcard Body with 3D physical-like flip animation */}
                 <div 
-                  className="bg-zinc-950 border-2 border-zinc-800/80 rounded-3xl p-6 md:p-8 shadow-xl text-center min-h-[300px] flex flex-col justify-between relative overflow-hidden transition-all duration-200"
-                  id="active-flashcard"
+                  className="w-full relative h-[360px] md:h-[320px]" 
+                  style={{ perspective: "1000px" }}
                 >
-                  <div className="space-y-6 flex-1 flex flex-col justify-center">
-                    {!isFlipped ? (
-                      /* Card Front: Show the difficult word */
-                      <div className="space-y-4">
-                        <span className="text-[10px] bg-zinc-900 text-zinc-500 font-extrabold uppercase px-2.5 py-1 rounded-md tracking-wider border border-zinc-800">
+                  <motion.div
+                    className="w-full h-full relative"
+                    style={{ transformStyle: "preserve-3d" }}
+                    animate={{ rotateY: isFlipped ? 180 : 0 }}
+                    transition={{ duration: 0.5, ease: "easeInOut" }}
+                  >
+                    {/* CARD FRONT - Recall difficult word */}
+                    <div
+                      onClick={() => setIsFlipped(true)}
+                      className="absolute inset-0 w-full h-full bg-[#0c0c0f] border-2 border-zinc-800/80 rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col justify-between cursor-pointer hover:border-zinc-700/80 transition-all duration-150"
+                      style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] bg-indigo-950/60 text-indigo-400 border border-indigo-900/30 font-extrabold uppercase px-2.5 py-1 rounded-md tracking-wider">
                           Recall Definition
                         </span>
-                        <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight leading-none pt-4">
+                        
+                        <button
+                          onClick={(e) => handleSpeak(practiceDeck[currentPracticeIndex].word, e)}
+                          className="p-2 bg-zinc-900 hover:bg-indigo-600 border border-zinc-800 hover:border-indigo-500 text-zinc-400 hover:text-white rounded-xl transition duration-150"
+                          title="Speak pronunciation"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div className="text-center space-y-3 my-auto">
+                        <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight leading-none select-all">
                           {practiceDeck[currentPracticeIndex].word}
                         </h2>
-                        <p className="text-xs text-zinc-500 italic mt-1 font-mono">
-                          {practiceDeck[currentPracticeIndex].partOfSpeech} {practiceDeck[currentPracticeIndex].phonetic && `• ${practiceDeck[currentPracticeIndex].phonetic}`}
-                        </p>
-                        
-                        <div className="pt-6">
-                          <button
-                            type="button"
-                            onClick={() => setIsFlipped(true)}
-                            className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 border border-indigo-500 font-bold text-xs text-white rounded-xl shadow-lg transition cursor-pointer flex items-center gap-1.5 mx-auto"
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                            Flip / Show Definition
-                          </button>
+                        <div className="flex items-center justify-center gap-2">
+                          <span className="text-xs text-zinc-400 italic bg-zinc-900/60 border border-zinc-850 px-2 py-0.5 rounded font-medium">
+                            {practiceDeck[currentPracticeIndex].partOfSpeech}
+                          </span>
+                          {practiceDeck[currentPracticeIndex].phonetic && (
+                            <span className="text-xs text-zinc-500 font-mono">
+                              {practiceDeck[currentPracticeIndex].phonetic}
+                            </span>
+                          )}
                         </div>
                       </div>
-                    ) : (
-                      /* Card Back: Show the definition and context */
-                      <motion.div 
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="space-y-5 text-left"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-[9px] bg-indigo-950 text-indigo-400 font-bold px-2 py-0.5 rounded">
-                              Definition
-                            </span>
-                            <span className="text-xs font-mono text-zinc-500">
-                              {practiceDeck[currentPracticeIndex].word}
-                            </span>
-                          </div>
-                          <p className="text-sm md:text-base font-bold text-zinc-200 leading-relaxed mt-2">
+
+                      <div className="flex flex-col items-center gap-2">
+                        <p className="text-[10px] text-zinc-500 font-semibold select-none">
+                          Click card or use button below to reveal definition
+                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setIsFlipped(true);
+                          }}
+                          className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 border border-indigo-500 font-bold text-xs text-white rounded-xl shadow-lg transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                          Flip / Show Definition
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* CARD BACK - Show definition, context, synonyms */}
+                    <div
+                      onClick={() => setIsFlipped(false)}
+                      className="absolute inset-0 w-full h-full bg-[#0d0d12] border-2 border-zinc-800/80 rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col justify-between cursor-pointer overflow-y-auto scrollbar-none"
+                      style={{ 
+                        backfaceVisibility: "hidden", 
+                        WebkitBackfaceVisibility: "hidden",
+                        transform: "rotateY(180deg)" 
+                      }}
+                    >
+                      <div className="flex items-center justify-between border-b border-zinc-900 pb-2.5">
+                        <span className="text-[10px] bg-emerald-950/40 text-emerald-400 border border-emerald-900/30 font-extrabold uppercase px-2.5 py-1 rounded-md tracking-wider">
+                          Definition Revealed
+                        </span>
+                        
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={(e) => handleSpeak(practiceDeck[currentPracticeIndex].word, e)}
+                            className="p-1.5 bg-zinc-900 hover:bg-indigo-600 border border-zinc-850 hover:border-indigo-500 text-zinc-400 hover:text-white rounded-lg transition"
+                            title="Listen pronunciation"
+                          >
+                            <Volume2 className="h-3.5 w-3.5" />
+                          </button>
+                          
+                          <span className="text-xs font-mono font-bold text-indigo-400">
+                            {practiceDeck[currentPracticeIndex].word}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-4 my-auto py-2">
+                        <div className="text-left">
+                          <p className="text-sm md:text-base font-bold text-zinc-200 leading-relaxed">
                             {practiceDeck[currentPracticeIndex].definition}
                           </p>
                         </div>
 
                         {practiceDeck[currentPracticeIndex].exampleSentence && (
-                          <div className="bg-zinc-900/60 rounded-xl p-3 border border-zinc-800 text-left">
-                            <span className="text-[9px] font-bold text-emerald-400 block mb-1">IELTS CONTEXT:</span>
-                            <p className="text-xs text-zinc-300 italic">
+                          <div className="bg-zinc-900/60 rounded-xl p-3 border border-zinc-850 text-left">
+                            <span className="text-[9px] font-bold text-indigo-400 block mb-1">IELTS CONTEXT:</span>
+                            <p className="text-xs text-zinc-300 italic leading-relaxed">
                               "{practiceDeck[currentPracticeIndex].exampleSentence}"
                             </p>
                           </div>
                         )}
 
                         {practiceDeck[currentPracticeIndex].synonyms && practiceDeck[currentPracticeIndex].synonyms.length > 0 && (
-                          <div className="space-y-1">
+                          <div className="space-y-1.5 text-left">
                             <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider block">Synonyms for Paraphrasing</span>
                             <div className="flex flex-wrap gap-1.5">
                               {practiceDeck[currentPracticeIndex].synonyms.map((syn, i) => (
-                                <span key={i} className="text-xs bg-zinc-900 border border-zinc-850 px-2 py-0.5 rounded text-zinc-400">
+                                <span key={i} className="text-[10px] bg-zinc-900 border border-zinc-850 px-2 py-0.5 rounded text-zinc-400 font-medium">
                                   {syn}
                                 </span>
                               ))}
                             </div>
                           </div>
                         )}
-                      </motion.div>
-                    )}
-                  </div>
+                      </div>
 
-                  {/* Practice Card Actions */}
-                  {isFlipped && (
-                    <motion.div 
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="grid grid-cols-2 gap-3 pt-6 border-t border-zinc-900 mt-6"
-                    >
-                      <button
-                        onClick={() => handlePracticeVote(false)}
-                        className="py-3 bg-rose-950/20 hover:bg-rose-950/40 text-rose-300 border border-rose-800/40 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <X className="h-4 w-4 shrink-0" />
-                        Forgot / Wrong (Box 1)
-                      </button>
-
-                      <button
-                        onClick={() => handlePracticeVote(true)}
-                        className="py-3 bg-emerald-950/20 hover:bg-emerald-950/40 text-emerald-300 border border-emerald-800/40 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <Check className="h-4 w-4 shrink-0" />
-                        Got It Right! (Promote)
-                      </button>
-                    </motion.div>
-                  )}
+                      <div className="text-center pt-2 select-none">
+                        <p className="text-[10px] text-zinc-500 font-semibold">
+                          Click anywhere on card to flip back
+                        </p>
+                      </div>
+                    </div>
+                  </motion.div>
                 </div>
+
+                {/* Scoring actions when card is flipped */}
+                {isFlipped && (
+                  <motion.div 
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="grid grid-cols-2 gap-3 pt-2"
+                  >
+                    <button
+                      onClick={() => handlePracticeVote(false)}
+                      className="py-3 bg-rose-950/20 hover:bg-rose-950/40 text-rose-300 border border-rose-800/40 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                    >
+                      <X className="h-4 w-4 shrink-0" />
+                      Forgot / Wrong (Box 1)
+                    </button>
+
+                    <button
+                      onClick={() => handlePracticeVote(true)}
+                      className="py-3 bg-emerald-950/20 hover:bg-emerald-950/40 text-emerald-300 border border-emerald-800/40 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                    >
+                      <Check className="h-4 w-4 shrink-0" />
+                      Got It Right! (Promote)
+                    </button>
+                  </motion.div>
+                )}
               </div>
             ) : sessionCompleted ? (
               /* Practice completion state */

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import { GraduationCap, BookOpen, Headphones, PenTool, Mic, Menu, X, Sparkles, Trophy, Calendar, CheckCircle, ShieldCheck, Brain, TrendingUp, LogOut, Key, Cloud, User, Users, Maximize, Minimize } from "lucide-react";
 import ReadingModule from "./components/ReadingModule";
 import WritingModule from "./components/WritingModule";
@@ -8,6 +9,7 @@ import VocabularyBank from "./components/VocabularyBank";
 import PerformanceDashboard from "./components/PerformanceDashboard";
 import CommunityHub from "./components/CommunityHub";
 import GlobalTimer from "./components/GlobalTimer";
+import AIStudyFriend from "./components/AIStudyFriend";
 import AuthModal from "./components/AuthModal";
 import { onAuthStateChanged, signOut, User as FirebaseUser } from "firebase/auth";
 import { auth } from "./lib/firebase";
@@ -18,15 +20,90 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>("reading");
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState<boolean>(true);
-  const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
+  const [currentUser, setCurrentUser] = useState<any>(() => {
+    if (auth.currentUser) return auth.currentUser;
+    try {
+      const stored = localStorage.getItem("ielts_local_user");
+      if (stored) return JSON.parse(stored);
+    } catch (e) {}
+    return null;
+  });
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
+  const handleSignOut = async () => {
+    localStorage.removeItem("ielts_local_user");
+    setCurrentUser(null);
+    try {
+      await signOut(auth);
+    } catch (e) {
+      console.warn("Sign out error:", e);
+    }
+    window.dispatchEvent(new Event("local_auth_changed"));
+  };
+
+  // Swipe gesture detection to close mobile sidebar
+  const touchStartX = useRef<number>(0);
+  const touchCurrentX = useRef<number>(0);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.targetTouches[0].clientX;
+    touchCurrentX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    touchCurrentX.current = e.targetTouches[0].clientX;
+  };
+
+  const handleTouchEnd = () => {
+    const diffX = touchStartX.current - touchCurrentX.current;
+    const minSwipeDistance = 50; // pixels to count as a swipe
+    if (diffX > minSwipeDistance) {
+      setMobileMenuOpen(false);
+    }
+  };
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setCurrentUser(user);
+      if (user) {
+        setCurrentUser(user);
+      } else {
+        try {
+          const stored = localStorage.getItem("ielts_local_user");
+          if (stored) {
+            setCurrentUser(JSON.parse(stored));
+            return;
+          }
+        } catch (e) {}
+        setCurrentUser(null);
+      }
     });
-    return () => unsubscribe();
+
+    const handleLocalAuthChange = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      if (customEvent.detail) {
+        setCurrentUser(customEvent.detail);
+        return;
+      }
+      if (auth.currentUser) {
+        setCurrentUser(auth.currentUser);
+        return;
+      }
+      try {
+        const stored = localStorage.getItem("ielts_local_user");
+        if (stored) {
+          setCurrentUser(JSON.parse(stored));
+          return;
+        }
+      } catch (err) {}
+      setCurrentUser(null);
+    };
+
+    window.addEventListener("local_auth_changed", handleLocalAuthChange);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("local_auth_changed", handleLocalAuthChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -66,22 +143,40 @@ export default function App() {
   return (
     <div className="h-screen bg-[#090a0f] flex flex-col md:flex-row font-sans text-zinc-300 overflow-hidden" id="app-root">
       {/* Mobile Navigation Bar */}
-      <header className="md:hidden bg-[#0f111a] text-white px-5 py-4 flex items-center justify-between border-b border-zinc-800 shrink-0">
-        <div className="flex items-center gap-2">
-          <GraduationCap className="h-6 w-6 text-indigo-400" />
-          <span className="font-display font-extrabold tracking-tight text-sm text-white">IELTS Prep</span>
+      <header className="md:hidden bg-[#0f111a] text-white px-4 py-3 border-b border-zinc-800 shrink-0 select-none" id="mobile-header">
+        <div className="grid grid-cols-3 items-center w-full">
+          {/* Left Brand Identifier */}
+          <div className="flex items-center justify-start">
+            <div className="h-8 w-8 rounded-lg bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 font-extrabold text-sm shadow-sm select-none">
+              I
+            </div>
+          </div>
+          
+          {/* Center Brand Title */}
+          <div className="flex items-center justify-center gap-1.5">
+            <GraduationCap className="h-5 w-5 text-indigo-400 shrink-0" />
+            <span className="font-display font-black tracking-tight text-sm text-white whitespace-nowrap">IELTS Prep</span>
+          </div>
+
+          {/* Right Action Menu Trigger */}
+          <div className="flex items-center justify-end">
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 text-zinc-300 hover:text-white hover:bg-zinc-800/80 active:scale-95 duration-150 focus:outline-hidden border border-zinc-850 rounded-lg bg-zinc-900/40 cursor-pointer flex items-center justify-center"
+              id="mobile-menu-toggle"
+              aria-label="Toggle Navigation Menu"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4 text-rose-400" /> : <Menu className="h-4 w-4 text-indigo-400" />}
+            </button>
+          </div>
         </div>
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-1.5 text-zinc-300 hover:text-white transition focus:outline-hidden border border-zinc-850 rounded-lg bg-zinc-900/50 hover:bg-zinc-800"
-          id="mobile-menu-toggle"
-        >
-          {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
       </header>
 
       {/* Sidebar navigation */}
       <aside
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
         className={`fixed md:sticky top-0 left-0 bottom-0 z-40 bg-[#0f111a] text-zinc-300 flex flex-col border-r border-zinc-800 transition-all duration-300 h-screen min-w-0 ${
           mobileMenuOpen
             ? "flex transform-none w-72"
@@ -107,9 +202,10 @@ export default function App() {
           </div>
           <button
             onClick={() => setMobileMenuOpen(false)}
-            className="md:hidden p-1.5 text-zinc-400 hover:text-white border border-zinc-800 rounded-lg bg-zinc-900/50 hover:bg-zinc-800"
+            className="md:hidden w-10 h-10 flex items-center justify-center text-zinc-400 hover:text-white border border-zinc-800 rounded-xl bg-zinc-900/50 hover:bg-zinc-800 cursor-pointer active:scale-95 duration-150"
+            aria-label="Close Sidebar Menu"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5 text-rose-400" />
           </button>
         </div>
 
@@ -216,7 +312,7 @@ export default function App() {
                 </p>
               </div>
               <button
-                onClick={() => signOut(auth)}
+                onClick={handleSignOut}
                 className="w-full flex items-center justify-center gap-1.5 py-1.5 bg-zinc-900 hover:bg-zinc-850 border border-zinc-800/80 hover:border-zinc-750 text-rose-400 hover:text-rose-300 rounded-xl text-[11px] font-bold transition cursor-pointer mt-1"
                 id="user-logout-btn"
               >
@@ -241,6 +337,9 @@ export default function App() {
       {mobileMenuOpen && (
         <div
           onClick={() => setMobileMenuOpen(false)}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
           className="fixed inset-0 bg-[#090a0f]/80 backdrop-blur-xs z-30 md:hidden"
         />
       )}
@@ -301,20 +400,30 @@ export default function App() {
 
         {/* Active Module Stage Wrapper */}
         <div className="flex-1 overflow-y-auto p-4 md:p-8 scrollbar-thin w-full" id="stage-wrapper">
-          <div className="mx-auto w-full transition-all duration-300">
-            {activeTab === "reading" && <ReadingModule />}
-            {activeTab === "listening" && <ListeningModule />}
-            {activeTab === "writing" && <WritingModule />}
-            {activeTab === "speaking" && <SpeakingModule />}
-            {activeTab === "vocabulary" && <VocabularyBank />}
-            {activeTab === "performance" && <PerformanceDashboard />}
-            {activeTab === "community" && (
-              <CommunityHub currentUser={currentUser} onOpenAuth={() => setAuthModalOpen(true)} />
-            )}
-          </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, x: 12, y: 4, scale: 0.995 }}
+              animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -12, y: -4, scale: 0.995 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="mx-auto w-full"
+            >
+              {activeTab === "reading" && <ReadingModule />}
+              {activeTab === "listening" && <ListeningModule />}
+              {activeTab === "writing" && <WritingModule />}
+              {activeTab === "speaking" && <SpeakingModule />}
+              {activeTab === "vocabulary" && <VocabularyBank />}
+              {activeTab === "performance" && <PerformanceDashboard />}
+              {activeTab === "community" && (
+                <CommunityHub currentUser={currentUser} onOpenAuth={() => setAuthModalOpen(true)} />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </main>
       <GlobalTimer activeTab={activeTab} />
+      <AIStudyFriend activeTab={activeTab} />
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </div>
   );

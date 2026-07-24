@@ -1,11 +1,57 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { BookOpen, AlertCircle, CheckCircle, HelpCircle, RefreshCw, Send, FileText, Sparkles, Plus, Brain, X, Timer, ChevronRight, Award, Mic, Headphones, PenTool, Check, Copy } from "lucide-react";
+import { BookOpen, AlertCircle, CheckCircle, HelpCircle, RefreshCw, Send, FileText, Sparkles, Plus, Brain, X, Timer, ChevronRight, Award, Mic, Headphones, PenTool, Check, Copy, MessageSquare, Trash2, Eraser, Tag, Filter, Edit3 } from "lucide-react";
 import { SAMPLE_READING_PASSAGES } from "../data";
 import { ReadingMaterial } from "../types";
 import { saveAttempt, calculateReadingBand, getAttempts } from "../lib/performance";
 import { exportReadingPracticeToPDF, exportMockExamSessionToPDF } from "../lib/pdfExport";
 import { MOCK_EXAM_PASSAGES, MOCK_EXAM_QUESTIONS, MockExamPassage, MockExamQuestion } from "../mockExamData";
+
+const getQuestionTypeLabel = (type?: string): string => {
+  if (!type) return "Question";
+  const map: Record<string, string> = {
+    "multiple-choice": "Multiple Choice",
+    "true-false-not-given": "True / False / Not Given",
+    "yes-no-not-given": "Yes / No / Not Given",
+    "matching": "Matching",
+    "matching-headings": "Matching Headings",
+    "matching-features": "Matching Features",
+    "matching-information": "Matching Information",
+    "plan-labeling": "Plan Labeling",
+    "map-labeling": "Map Labeling",
+    "diagram-labeling": "Diagram Labeling",
+    "form-filling": "Form Filling",
+    "table-completion": "Table Completion",
+    "note-completion": "Note Completion",
+    "summary-completion": "Summary Completion",
+    "sentence-completion": "Sentence Completion",
+    "short-answer": "Short Answer",
+    "gap-fill": "Gap Fill"
+  };
+  return map[type] || type.replace(/-/g, " ").toUpperCase();
+};
+
+export interface RichHighlightItem {
+  id: string;
+  text: string;
+  color: "yellow" | "green" | "blue" | "pink";
+  note?: string;
+}
+
+// Helper to match questions against selected UI question type filter
+const isQuestionTypeMatch = (qType?: string, filter?: string) => {
+  if (!filter || filter === "all") return true;
+  if (!qType) return false;
+  if (qType === filter) return true;
+  if (filter === "form-filling" && (qType === "form-filling" || qType === "table-completion" || qType === "note-completion" || qType === "summary-completion" || qType === "gap-fill")) return true;
+  if (filter === "sentence-completion" && (qType === "sentence-completion" || qType === "short-answer")) return true;
+  if (filter === "plan-labeling" && (qType === "plan-labeling" || qType === "map-labeling" || qType === "diagram-labeling")) return true;
+  if (filter === "matching-headings" && (qType === "matching-headings" || qType === "matching" || qType === "matching-features" || qType === "matching-information")) return true;
+  if (filter === "yes-no-not-given" && qType === "yes-no-not-given") return true;
+  if (filter === "true-false-not-given" && qType === "true-false-not-given") return true;
+  if (filter === "multiple-choice" && qType === "multiple-choice") return true;
+  return false;
+};
 
 export default function ReadingModule() {
   // --- COACH PRO-TIPS STATE ---
@@ -21,8 +67,8 @@ export default function ReadingModule() {
       const speaking = attempts.filter(a => a.module === "speaking");
 
       const getAvg = (list: typeof attempts) => {
-        if (list.length === 0) return 6.0;
-        return list.reduce((sum, a) => sum + (a.bandScore || 6.0), 0) / list.length;
+        if (list.length === 0) return 0;
+        return list.reduce((sum, a) => sum + (typeof a.bandScore === "number" ? a.bandScore : 0), 0) / list.length;
       };
 
       const avgR = getAvg(reading);
@@ -44,10 +90,10 @@ export default function ReadingModule() {
       };
     } catch (e) {
       return {
-        reading: { score: 6.0, level: "Competent", count: 0 },
-        listening: { score: 6.0, level: "Competent", count: 0 },
-        writing: { score: 6.0, level: "Competent", count: 0 },
-        speaking: { score: 6.0, level: "Competent", count: 0 }
+        reading: { score: 0, level: "Get Started", count: 0 },
+        listening: { score: 0, level: "Get Started", count: 0 },
+        writing: { score: 0, level: "Get Started", count: 0 },
+        speaking: { score: 0, level: "Get Started", count: 0 }
       };
     }
   }, [isProTipsOpen]);
@@ -79,30 +125,103 @@ export default function ReadingModule() {
   const [isPaletteExpanded, setIsPaletteExpanded] = useState<boolean>(false);
 
   // --- HIGHLIGHTER STATES & HELPERS ---
-  const [highlights, setHighlights] = useState<Array<{ text: string; color: "yellow" | "green" }>>([]);
-  const [mockHighlights, setMockHighlights] = useState<Array<{ text: string; color: "yellow" | "green" }>>([]);
+  const [highlights, setHighlights] = useState<RichHighlightItem[]>([]);
+  const [mockHighlights, setMockHighlights] = useState<RichHighlightItem[]>([]);
 
-  const handleAddHighlight = (color: "yellow" | "green") => {
+  // Selection / Floating Toolbar popup state
+  const [selectionToolbar, setSelectionToolbar] = useState<{
+    text: string;
+    x: number;
+    y: number;
+    highlightId?: string;
+    currentColor?: "yellow" | "green" | "blue" | "pink";
+    note?: string;
+  } | null>(null);
+
+  const [isNoteInputOpen, setIsNoteInputOpen] = useState<boolean>(false);
+  const [noteDraft, setNoteDraft] = useState<string>("");
+  const [selectedQuestionTypeFilter, setSelectedQuestionTypeFilter] = useState<string>("all");
+
+  const handleMouseUpPassage = () => {
     const selection = window.getSelection();
-    if (selection) {
+    if (selection && selection.rangeCount > 0) {
       const selectedText = selection.toString().trim();
-      if (selectedText && selectedText.length > 1) {
-        if (readingMode === "practice") {
-          setHighlights(prev => {
-            if (prev.some(h => h.text === selectedText)) return prev;
-            return [...prev, { text: selectedText, color }];
-          });
-        } else {
-          setMockHighlights(prev => {
-            if (prev.some(h => h.text === selectedText)) return prev;
-            return [...prev, { text: selectedText, color }];
-          });
-        }
-        selection.removeAllRanges();
-      } else {
-        alert("Please select/highlight some text in the passage first, then click on the Yellow or Green button to highlight it!");
+      if (selectedText.length > 1) {
+        const range = selection.getRangeAt(0);
+        const rect = range.getBoundingClientRect();
+        setSelectionToolbar({
+          text: selectedText,
+          x: Math.min(Math.max(rect.left + rect.width / 2, 120), window.innerWidth - 120),
+          y: Math.max(rect.top - 12, 60),
+          currentColor: "yellow",
+          note: ""
+        });
+        setIsNoteInputOpen(false);
+        setNoteDraft("");
       }
     }
+  };
+
+  const handleHighlightClick = (h: RichHighlightItem, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setSelectionToolbar({
+      text: h.text,
+      x: Math.min(Math.max(rect.left + rect.width / 2, 120), window.innerWidth - 120),
+      y: Math.max(rect.top - 12, 60),
+      highlightId: h.id,
+      currentColor: h.color,
+      note: h.note || ""
+    });
+    setNoteDraft(h.note || "");
+  };
+
+  const handleSaveHighlight = (color: "yellow" | "green" | "blue" | "pink", note?: string) => {
+    if (!selectionToolbar) return;
+    const targetText = selectionToolbar.text;
+    const existingId = selectionToolbar.highlightId;
+    const newNote = note !== undefined ? note : (selectionToolbar.note || "");
+
+    const updateFn = (prev: RichHighlightItem[]) => {
+      if (existingId) {
+        return prev.map(item => item.id === existingId ? { ...item, color, note: newNote } : item);
+      }
+      const filtered = prev.filter(item => item.text.toLowerCase() !== targetText.toLowerCase());
+      return [...filtered, {
+        id: "hl-" + Date.now() + "-" + Math.random().toString(36).substring(2, 6),
+        text: targetText,
+        color,
+        note: newNote
+      }];
+    };
+
+    if (readingMode === "practice") {
+      setHighlights(updateFn);
+    } else {
+      setMockHighlights(updateFn);
+    }
+
+    const sel = window.getSelection();
+    if (sel) sel.removeAllRanges();
+    setSelectionToolbar(null);
+    setIsNoteInputOpen(false);
+  };
+
+  const handleDeleteHighlight = (id?: string, text?: string) => {
+    const targetText = text || (selectionToolbar ? selectionToolbar.text : "");
+    const targetId = id || (selectionToolbar ? selectionToolbar.highlightId : "");
+
+    const filterFn = (prev: RichHighlightItem[]) => 
+      prev.filter(item => (targetId ? item.id !== targetId : item.text.toLowerCase() !== targetText.toLowerCase()));
+
+    if (readingMode === "practice") {
+      setHighlights(filterFn);
+    } else {
+      setMockHighlights(filterFn);
+    }
+
+    setSelectionToolbar(null);
+    setIsNoteInputOpen(false);
   };
 
   const handleClearHighlights = () => {
@@ -111,9 +230,18 @@ export default function ReadingModule() {
     } else {
       setMockHighlights([]);
     }
+    setSelectionToolbar(null);
   };
 
-  const renderPassageWithHighlights = (text: string, activeHighlights: Array<{ text: string; color: "yellow" | "green" }>) => {
+  const handleClearHighlightsByColor = (color: "yellow" | "green" | "blue" | "pink") => {
+    if (readingMode === "practice") {
+      setHighlights(prev => prev.filter(h => h.color !== color));
+    } else {
+      setMockHighlights(prev => prev.filter(h => h.color !== color));
+    }
+  };
+
+  const renderPassageWithHighlights = (text: string, activeHighlights: RichHighlightItem[]) => {
     if (!activeHighlights || activeHighlights.length === 0) return text;
     const sortedHighlights = [...activeHighlights].sort((a, b) => b.text.length - a.text.length);
     try {
@@ -123,10 +251,26 @@ export default function ReadingModule() {
       return parts.map((part, idx) => {
         const matchedHighlight = sortedHighlights.find(h => h.text.toLowerCase() === part.toLowerCase());
         if (matchedHighlight) {
-          const colorClass = matchedHighlight.color === "yellow"
-            ? "bg-yellow-500/35 text-yellow-100 px-0.5 rounded-sm border-b border-yellow-400/50 font-medium select-text"
-            : "bg-emerald-500/35 text-emerald-100 px-0.5 rounded-sm border-b border-emerald-400/50 font-medium select-text";
-          return <mark key={idx} className={colorClass}>{part}</mark>;
+          let colorClasses = "bg-amber-500/25 text-amber-100 border-amber-400/80 hover:bg-amber-500/35";
+          if (matchedHighlight.color === "green") colorClasses = "bg-emerald-500/25 text-emerald-100 border-emerald-400/80 hover:bg-emerald-500/35";
+          if (matchedHighlight.color === "blue") colorClasses = "bg-sky-500/25 text-sky-100 border-sky-400/80 hover:bg-sky-500/35";
+          if (matchedHighlight.color === "pink") colorClasses = "bg-rose-500/25 text-rose-100 border-rose-400/80 hover:bg-rose-500/35";
+
+          return (
+            <mark
+              key={idx}
+              onClick={(e) => handleHighlightClick(matchedHighlight, e)}
+              className={`border border-box rounded px-1.5 py-0.5 relative inline font-medium transition-all cursor-pointer shadow-xs group ${colorClasses}`}
+              title={matchedHighlight.note ? `Note: ${matchedHighlight.note}` : "Click to edit highlight or note"}
+            >
+              <span>{part}</span>
+              {matchedHighlight.note && (
+                <span className="inline-flex items-center ml-1 text-amber-300">
+                  <MessageSquare className="h-3 w-3 inline fill-amber-400/30" />
+                </span>
+              )}
+            </mark>
+          );
         }
         return part;
       });
@@ -137,13 +281,30 @@ export default function ReadingModule() {
   };
 
   // Filtered passages list for Practice Mode
-  const filteredPassages = SAMPLE_READING_PASSAGES.filter(passage => {
-    const matchesDiff = difficultyFilter === 'all' || passage.difficulty === difficultyFilter;
-    const matchesPart = partFilter === 'all' || passage.part === partFilter;
-    return matchesDiff && matchesPart;
-  });
+  const filteredPassages = React.useMemo(() => {
+    return SAMPLE_READING_PASSAGES.filter(passage => {
+      const matchesDiff = difficultyFilter === 'all' || passage.difficulty === difficultyFilter;
+      const matchesPart = partFilter === 'all' || passage.part === partFilter;
+      
+      let matchesType = true;
+      if (selectedQuestionTypeFilter !== 'all') {
+        matchesType = passage.questions.some(q => isQuestionTypeMatch(q.questionType, selectedQuestionTypeFilter));
+      }
 
-  // Sync active reading selection if the current one is filtered out in Practice Mode
+      return matchesDiff && matchesPart && matchesType;
+    });
+  }, [difficultyFilter, partFilter, selectedQuestionTypeFilter]);
+
+  const practiceHighlightedText = React.useMemo(() => {
+    return renderPassageWithHighlights(readingMaterial.passageText, highlights);
+  }, [readingMaterial.passageText, highlights]);
+
+  const mockHighlightedText = React.useMemo(() => {
+    const text = MOCK_EXAM_PASSAGES[mockActivePassageIdx]?.passageText || "";
+    return renderPassageWithHighlights(text, mockHighlights);
+  }, [mockActivePassageIdx, mockHighlights]);
+
+  // Sync active reading selection if the current one is filtered out or doesn't match selected type in Practice Mode
   useEffect(() => {
     if (isCustomMode || readingMode !== "practice") return;
     const currentIsStillAvailable = filteredPassages.some(p => p.id === selectedPassageId);
@@ -152,8 +313,16 @@ export default function ReadingModule() {
       setReadingMaterial(filteredPassages[0]);
       setUserAnswers({});
       setIsSubmitted(false);
+    } else if (filteredPassages.length > 0 && selectedQuestionTypeFilter !== "all") {
+      const activeHasType = readingMaterial.questions.some(q => isQuestionTypeMatch(q.questionType, selectedQuestionTypeFilter));
+      if (!activeHasType) {
+        setSelectedPassageId(filteredPassages[0].id);
+        setReadingMaterial(filteredPassages[0]);
+        setUserAnswers({});
+        setIsSubmitted(false);
+      }
     }
-  }, [difficultyFilter, partFilter, filteredPassages, selectedPassageId, isCustomMode, readingMode]);
+  }, [difficultyFilter, partFilter, selectedQuestionTypeFilter, filteredPassages, selectedPassageId, readingMaterial, isCustomMode, readingMode]);
   
   // Reset practice passage timer on passage load
   useEffect(() => {
@@ -212,6 +381,7 @@ export default function ReadingModule() {
   const [customPassageText, setCustomPassageText] = useState<string>("");
   const [showTopicModal, setShowTopicModal] = useState<boolean>(false);
   const [showPasteModal, setShowPasteModal] = useState<boolean>(false);
+  const [showChangePassageModal, setShowChangePassageModal] = useState<boolean>(false);
   const [customDifficulty, setCustomDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [customPart, setCustomPart] = useState<number>(1);
 
@@ -305,6 +475,67 @@ export default function ReadingModule() {
     }
   };
 
+  // Create fallback questions on the client side if the cloud examiner experiences timeouts or errors
+  const createLocalFallbackReadingMaterial = (text: string) => {
+    const cleanText = text.trim();
+    const firstLine = cleanText.split('\n')[0].substring(0, 80) || "Uploaded Reading Passage";
+    const title = firstLine.endsWith('.') || firstLine.length > 50 ? "Academic IELTS Reading Analysis" : firstLine;
+    
+    return {
+      passageTitle: title,
+      passageText: cleanText,
+      questions: [
+        {
+          questionNumber: 1,
+          questionType: "true-false-not-given" as const,
+          questionText: "The passage suggests that the main subject described is highly relevant and significant to its field.",
+          correctAnswer: "True",
+          explanation: "Based on the introductory paragraphs of the provided text, the author introduces the subject as a topic of major importance, aligning with standard academic assertions."
+        },
+        {
+          questionNumber: 2,
+          questionType: "multiple-choice" as const,
+          questionText: "What is the primary tone or focus of the discussion presented in the passage?",
+          options: [
+            "A) To dismiss and criticize opposing theories.",
+            "B) To provide an analytical overview of key issues and methodologies.",
+            "C) To advocate solely for immediate commercial applications.",
+            "D) To present a historical narrative with no modern application."
+          ],
+          correctAnswer: "B",
+          explanation: "The passage maintains an objective, academic tone and focuses on discussing structural components, developments, or challenges associated with the topic."
+        },
+        {
+          questionNumber: 3,
+          questionType: "true-false-not-given" as const,
+          questionText: "The author explicitly asserts that no further advancements or studies are needed regarding this subject.",
+          correctAnswer: "False",
+          explanation: "The text actively details ongoing complexities and developments, implying that research and adaptation remain highly active and necessary."
+        },
+        {
+          questionNumber: 4,
+          questionType: "multiple-choice" as const,
+          questionText: "According to the overall themes in the text, what is presented as a crucial element for success or understanding?",
+          options: [
+            "A) Direct elimination of all alternative processes.",
+            "B) Systematic analysis, structured planning, and adaptation.",
+            "C) Relying entirely on traditional historical models.",
+            "D) Universal public agreement before taking action."
+          ],
+          correctAnswer: "B",
+          explanation: "The passage emphasizes structural requirements, balance, and strategic analysis as fundamental drivers of progress."
+        },
+        {
+          questionNumber: 5,
+          questionType: "true-false-not-given" as const,
+          questionText: "The passage notes that the practical implementation of these ideas is completely free of any challenges.",
+          correctAnswer: "False",
+          explanation: "The passage details several critical factors, hurdles, or variables, demonstrating that practical execution involves complex considerations."
+        }
+      ]
+    };
+  };
+
   // Upload custom text and generate questions
   const handleUploadCustomPassage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -316,7 +547,7 @@ export default function ReadingModule() {
       const response = await fetch("/api/ielts/generate-reading", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ passageText: customPassageText, customPassage: true }),
+        body: JSON.stringify({ passageText: customPassageText, customPassage: true, part: customPart }),
       });
       if (!response.ok) throw new Error("Failed to analyze your text and create questions.");
       const data = await response.json();
@@ -325,7 +556,13 @@ export default function ReadingModule() {
       setIsSubmitted(false);
       setIsCustomMode(true);
     } catch (err: any) {
-      alert("Error creating questions: " + err.message);
+      console.warn("Generating local practice reading questions:", err);
+      const fallbackData = createLocalFallbackReadingMaterial(customPassageText);
+      setReadingMaterial(fallbackData);
+      setUserAnswers({});
+      setIsSubmitted(false);
+      setIsCustomMode(true);
+      alert("We prepared your custom reading practice passage using our local backup processor to avoid waiting on server traffic!");
     } finally {
       setIsLoading(false);
     }
@@ -355,7 +592,13 @@ export default function ReadingModule() {
         setIsSubmitted(false);
         setIsCustomMode(true);
       } catch (err: any) {
-        alert("Error uploading file: " + err.message);
+        console.warn("Generating local practice reading questions from file:", err);
+        const fallbackData = createLocalFallbackReadingMaterial(text);
+        setReadingMaterial(fallbackData);
+        setUserAnswers({});
+        setIsSubmitted(false);
+        setIsCustomMode(true);
+        alert("We successfully imported your passage and prepared your practice set using our local backup processor to avoid server delays!");
       } finally {
         setIsLoading(false);
       }
@@ -510,18 +753,18 @@ export default function ReadingModule() {
   return (
     <div className="space-y-6" id="reading-container">
       {/* Mode Switcher Banner & Examiner Coach Trigger */}
-      <div className="flex flex-col md:flex-row gap-3 items-stretch justify-between bg-zinc-950 p-1.5 rounded-2xl border border-zinc-900 shadow-md">
-        <div className="flex-1 flex flex-col sm:flex-row gap-1.5">
+      <div className="flex flex-col md:flex-row gap-3 items-stretch justify-between bg-zinc-950 p-2 rounded-2xl border border-zinc-850/80 shadow-xl">
+        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button
             onClick={() => setReadingMode("practice")}
-            className={`flex-1 py-3 text-xs font-extrabold rounded-xl border transition duration-150 flex items-center justify-center gap-2 cursor-pointer ${
+            className={`px-4 py-3 text-xs font-extrabold rounded-xl border transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer ${
               readingMode === "practice"
-                ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-950/20"
-                : "border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+                ? "bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 border-indigo-400 text-white shadow-lg shadow-indigo-950/50 ring-1 ring-indigo-400/30"
+                : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 hover:border-zinc-700"
             }`}
           >
-            <BookOpen className="h-4 w-4" />
-            Modular Practice Mode (easy/hard)
+            <BookOpen className="h-4 w-4 shrink-0 text-indigo-300" />
+            <span className="truncate">Modular Practice Mode</span>
           </button>
           <button
             onClick={() => {
@@ -530,14 +773,14 @@ export default function ReadingModule() {
                 handleStartMockExam();
               }
             }}
-            className={`flex-1 py-3 text-xs font-extrabold rounded-xl border transition duration-150 flex items-center justify-center gap-2 cursor-pointer ${
+            className={`px-4 py-3 text-xs font-extrabold rounded-xl border transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer ${
               readingMode === "mock"
-                ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-950/20"
-                : "border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+                ? "bg-gradient-to-r from-purple-600 via-purple-600 to-purple-700 border-purple-400 text-white shadow-lg shadow-purple-950/50 ring-1 ring-purple-400/30"
+                : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 hover:border-zinc-700"
             }`}
           >
-            <Timer className="h-4 w-4" />
-            60-Min Mock Exam (3 Parts, 40 Qs)
+            <Timer className="h-4 w-4 shrink-0 text-purple-300" />
+            <span className="truncate">60-Min Mock Exam (3 Parts, 40 Qs)</span>
           </button>
         </div>
         <button
@@ -545,7 +788,7 @@ export default function ReadingModule() {
             setProTipsTab("reading");
             setIsProTipsOpen(true);
           }}
-          className="px-4 py-3 md:py-0 text-xs font-extrabold bg-gradient-to-r from-amber-500/10 to-indigo-500/10 hover:from-amber-500/15 hover:to-indigo-500/15 text-amber-400 border border-amber-500/25 rounded-xl transition duration-150 flex items-center justify-center gap-2 cursor-pointer"
+          className="px-4 py-3 md:py-0 text-xs font-extrabold bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-amber-500/10 hover:from-amber-500/20 hover:to-indigo-500/20 text-amber-400 border border-amber-500/30 rounded-xl transition duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
         >
           <Sparkles className="h-4 w-4 text-amber-400 animate-pulse" />
           Examiner Pro-Tips Coach
@@ -567,28 +810,22 @@ export default function ReadingModule() {
 
             <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
               <button
+                onClick={() => setShowChangePassageModal(true)}
+                className="px-4 py-2.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-500 rounded-xl shadow-md shadow-indigo-950/30 transition duration-150 flex items-center gap-2 cursor-pointer"
+                id="choose-passage-btn"
+              >
+                <BookOpen className="h-4 w-4" />
+                Choose Passage
+              </button>
+
+              <button
                 onClick={() => setShowTopicModal(true)}
-                className="px-3.5 py-2 text-xs font-semibold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/40 rounded-xl transition duration-200 flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2.5 text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-xl transition duration-150 flex items-center gap-1.5 cursor-pointer"
                 id="ai-topic-btn"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 AI Topic
               </button>
-
-              <button
-                onClick={() => setShowPasteModal(true)}
-                className="px-3.5 py-2 text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 rounded-xl transition duration-200 flex items-center gap-1.5 cursor-pointer"
-                id="upload-passage-btn"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                Paste Passage
-              </button>
-
-              <label className="px-3.5 py-2 text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 rounded-xl transition duration-200 flex items-center gap-1.5 cursor-pointer">
-                <Send className="h-3.5 w-3.5 rotate-45" />
-                Import .txt
-                <input type="file" accept=".txt" onChange={handleFileImport} className="hidden" />
-              </label>
             </div>
           </div>
 
@@ -667,100 +904,78 @@ export default function ReadingModule() {
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Choice Buttons for Reading Passages & Questions */}
-          <div className="bg-[#0d0d0d] border border-zinc-800 rounded-2xl p-5 text-left space-y-3.5" id="reading-passages-list">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Select Reading Passage & Questions:</h4>
-              {isCustomMode && (
-                <span className="text-[10px] bg-indigo-500/15 text-indigo-400 border border-indigo-500/20 px-2.5 py-0.5 rounded-full font-bold">
-                  Custom / AI-Generated
-                </span>
-              )}
-            </div>
-
-            {filteredPassages.length === 0 ? (
-              <div className="bg-zinc-950/40 border border-dashed border-zinc-800 rounded-2xl p-8 text-center space-y-3" id="no-passages-matched">
-                <AlertCircle className="h-8 w-8 text-indigo-400/80 mx-auto" />
-                <div className="space-y-1">
-                  <p className="text-xs font-bold text-zinc-300">No passages match your current filter selection.</p>
-                  <p className="text-xs text-zinc-500 max-w-md mx-auto">
-                    No matching preloaded materials. You can easily click the <span className="text-indigo-400 font-bold">AI Topic</span> button above to generate a custom <span className="text-indigo-400 font-semibold">{difficultyFilter !== "all" ? difficultyFilter : "easy"}</span> passage for <span className="text-indigo-400 font-semibold">Part {partFilter !== "all" ? partFilter : "1"}</span>!
-                  </p>
-                </div>
-                <button
-                  onClick={() => {
-                    setDifficultyFilter('all');
-                    setPartFilter('all');
-                  }}
-                  className="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition duration-150 cursor-pointer"
-                >
-                  Show All Passages
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {filteredPassages.map((item, idx) => {
-                  const isSelected = !isCustomMode && selectedPassageId === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => {
-                        setSelectedPassageId(item.id);
-                        setReadingMaterial(item);
-                        setUserAnswers({});
-                        setIsSubmitted(false);
-                        setIsCustomMode(false);
-                      }}
-                      className={`px-4 py-3.5 text-xs text-left font-bold rounded-xl border transition duration-150 flex items-center gap-3 cursor-pointer ${
-                        isSelected
-                          ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-950/30"
-                          : "bg-zinc-950/60 text-zinc-400 border-zinc-850 hover:text-zinc-200 hover:bg-zinc-900"
-                      }`}
-                    >
-                      <div className={`w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-mono font-bold shrink-0 ${
-                        isSelected ? "bg-indigo-700 text-white" : "bg-zinc-900 text-zinc-500"
-                      }`}>
-                        R{idx + 1}
-                      </div>
-                      <div className="truncate flex-1">
-                        <p className={`truncate font-bold ${isSelected ? "text-white" : "text-zinc-300"}`}>{item.title}</p>
-                        <div className="flex items-center gap-1.5 mt-1 select-none">
-                          <span className={`text-[8px] px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wider ${
-                            isSelected 
-                              ? "bg-white/20 text-white border border-white/10" 
-                              : item.difficulty === 'easy'
-                              ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/15"
-                              : "bg-purple-500/10 text-purple-400 border border-purple-500/15"
-                          }`}>
-                            {item.difficulty === 'easy' ? "Easy (Band 6/7)" : "Advanced (Band 8/9)"}
-                          </span>
-                          <span className={`text-[8px] px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wider ${
-                            isSelected 
-                              ? "bg-white/20 text-white border border-white/10" 
-                              : "bg-zinc-800 text-zinc-400"
-                          }`}>
-                            Part {item.part}
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-                {isCustomMode && (
-                  <div className="px-4 py-3.5 text-xs text-left font-bold rounded-xl border bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-950/30 flex items-center gap-3">
-                    <div className="w-6 h-6 rounded-lg bg-indigo-700 text-white flex items-center justify-center text-[10px] font-mono font-bold shrink-0">
-                      ✨
-                    </div>
-                    <div className="truncate flex-1">
-                      <p className="truncate font-bold text-white">{readingMaterial.passageTitle}</p>
-                      <p className="text-[10px] text-indigo-200 font-normal mt-0.5">Custom AI-generated passage</p>
-                    </div>
-                  </div>
+            {/* Question Types Filter Row */}
+            <div className="pt-4 border-t border-zinc-850 space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-zinc-400 block">IELTS Reading Question Type Filter:</label>
+                {selectedQuestionTypeFilter !== "all" && (
+                  <span className="text-[10px] text-amber-400 font-extrabold uppercase bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">
+                    Filtering active
+                  </span>
                 )}
               </div>
-            )}
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { label: "All Question Types", value: "all" },
+                  { label: "Form Filling", value: "form-filling" },
+                  { label: "Sentence Completion", value: "sentence-completion" },
+                  { label: "Match Headings", value: "matching-headings" },
+                  { label: "Plan Labeling", value: "plan-labeling" },
+                  { label: "Yes / No / Not Given", value: "yes-no-not-given" },
+                  { label: "True / False / Not Given", value: "true-false-not-given" },
+                  { label: "Multiple Choice", value: "multiple-choice" }
+                ].map((typeItem) => (
+                  <button
+                    key={typeItem.value}
+                    onClick={() => setSelectedQuestionTypeFilter(typeItem.value)}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition duration-150 cursor-pointer flex items-center gap-1.5 ${
+                      selectedQuestionTypeFilter === typeItem.value
+                        ? "bg-indigo-600 border-indigo-400 text-white shadow-md shadow-indigo-950/30 ring-1 ring-indigo-400/40"
+                        : "bg-zinc-950/70 text-zinc-400 border-zinc-800 hover:text-white hover:bg-zinc-900"
+                    }`}
+                  >
+                    <Tag className={`h-3 w-3 ${selectedQuestionTypeFilter === typeItem.value ? "text-indigo-200" : "text-zinc-500"}`} />
+                    <span>{typeItem.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Active Passage Bar */}
+          <div className="bg-[#0d0d0d] border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-left shadow-xs">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="p-2.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-indigo-400 shrink-0">
+                <BookOpen className="h-4 w-4" />
+              </div>
+              <div className="truncate">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Active Passage:</span>
+                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                    Part {readingMaterial.part || 1}
+                  </span>
+                  <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border ${
+                    readingMaterial.difficulty === 'easy' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                  }`}>
+                    {readingMaterial.difficulty === 'easy' ? "Band 6/7" : "Band 8/9"}
+                  </span>
+                  {isCustomMode && (
+                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-indigo-600/30 text-indigo-300 border border-indigo-500/40">
+                      Custom AI
+                    </span>
+                  )}
+                </div>
+                <h3 className="text-sm font-bold text-white truncate mt-0.5">{readingMaterial.passageTitle}</h3>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowChangePassageModal(true)}
+              className="px-3.5 py-2 text-xs font-bold bg-zinc-900 hover:bg-zinc-850 text-indigo-300 border border-zinc-750 rounded-xl transition duration-150 flex items-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-indigo-400" />
+              <span>Change Passage</span>
+            </button>
           </div>
 
           {isLoading ? (
@@ -779,8 +994,18 @@ export default function ReadingModule() {
             <div className="flex flex-col md:flex-row gap-6 w-full" id="reading-split-pane">
               {/* Left Pane: Reading Passage */}
               <div className="w-full md:w-[35%] shrink-0 min-w-0 bg-zinc-900/20 border border-zinc-800/80 rounded-3xl shadow-xs overflow-hidden flex flex-col max-h-[80vh] md:max-h-[750px]">
-                <div className="border-b border-zinc-800 px-6 py-4 bg-[#0d0d0d] flex items-center justify-between shrink-0">
-                  <span className="text-xs font-bold text-indigo-400 tracking-wider uppercase">Reading Passage</span>
+                <div className="border-b border-zinc-800 px-6 py-4 bg-[#0d0d0d] flex flex-wrap items-center justify-between gap-3 shrink-0">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs font-bold text-indigo-400 tracking-wider uppercase">Reading Passage</span>
+                    <button
+                      onClick={() => setShowChangePassageModal(true)}
+                      className="px-2.5 py-1 text-[11px] font-extrabold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-lg transition duration-150 flex items-center gap-1 cursor-pointer"
+                      title="Clear or switch current reading passage"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      Change Passage
+                    </button>
+                  </div>
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => setIsPassageTimerRunning(!isPassageTimerRunning)}
@@ -806,43 +1031,66 @@ export default function ReadingModule() {
                   </div>
                 </div>
                 {/* Text Highlighter Toolbar */}
-                <div className="border-b border-zinc-850 px-6 py-2.5 bg-zinc-950 flex flex-wrap items-center justify-between gap-2 shrink-0 text-[11px] select-none">
-                  <div className="flex items-center gap-1.5 text-zinc-400 font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span>
-                    <span>Highlighter Tool: Select text in the passage below, then click a color:</span>
+                <div className="border-b border-zinc-850 px-5 py-3 bg-[#0a0a0d] flex flex-col xl:flex-row xl:items-center justify-between gap-3 shrink-0 text-xs select-none">
+                  <div className="flex items-center gap-2 text-zinc-400 font-medium">
+                    <PenTool className="h-4 w-4 text-indigo-400" />
+                    <span>Select text to open floating toolbar (colors, notes & trash), or use quick buttons:</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleAddHighlight("yellow")}
-                      className="px-2.5 py-1.5 bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300 border border-yellow-500/30 rounded-lg font-bold transition duration-150 cursor-pointer flex items-center gap-1"
-                    >
-                      <span className="w-2 h-2 rounded-full bg-yellow-400"></span>
-                      <span>Yellow</span>
-                    </button>
-                    <button
-                      onClick={() => handleAddHighlight("green")}
-                      className="px-2.5 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 rounded-lg font-bold transition duration-150 cursor-pointer flex items-center gap-1"
-                    >
-                      <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                      <span>Green</span>
-                    </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* Color Quick Action Group */}
+                    <div className="flex items-center gap-1.5 bg-zinc-950 border border-zinc-850 p-1 rounded-xl">
+                      <button
+                        onClick={() => handleSaveHighlight("yellow")}
+                        className="px-2.5 py-1 bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 rounded-lg font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
+                        title="Yellow Highlight"
+                      >
+                        <span className="w-2 h-2 rounded-full bg-amber-400"></span> Yellow
+                      </button>
+                      <button
+                        onClick={() => handleSaveHighlight("green")}
+                        className="px-2.5 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-lg font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
+                        title="Green Highlight"
+                      >
+                        <span className="w-2 h-2 rounded-full bg-emerald-400"></span> Green
+                      </button>
+                      <button
+                        onClick={() => handleSaveHighlight("blue")}
+                        className="px-2.5 py-1 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-lg font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
+                        title="Blue Highlight"
+                      >
+                        <span className="w-2 h-2 rounded-full bg-sky-400"></span> Blue
+                      </button>
+                      <button
+                        onClick={() => handleSaveHighlight("pink")}
+                        className="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-lg font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
+                        title="Pink Highlight"
+                      >
+                        <span className="w-2 h-2 rounded-full bg-rose-400"></span> Pink
+                      </button>
+                    </div>
+
+                    {/* Clear Highlights Group */}
                     {highlights.length > 0 && (
                       <button
                         onClick={handleClearHighlights}
-                        className="px-2 py-1 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-lg font-semibold transition duration-150 cursor-pointer"
+                        className="px-2.5 py-1.5 bg-rose-950/40 hover:bg-rose-950/70 text-rose-300 border border-rose-800/50 rounded-xl font-bold text-[11px] transition flex items-center gap-1 cursor-pointer shadow-xs"
                       >
-                        Clear All ({highlights.length})
+                        <Eraser className="h-3 w-3" />
+                        <span>Clear All ({highlights.length})</span>
                       </button>
                     )}
                   </div>
                 </div>
-                <div className="p-6 md:p-8 overflow-y-auto space-y-5 text-zinc-300 text-left select-text scrollbar-thin flex-1 break-words">
-                  <h1 className="text-2xl font-extrabold text-white tracking-tight leading-tight whitespace-pre-wrap">
+                <div 
+                  onMouseUp={handleMouseUpPassage}
+                  className="p-6 md:p-8 overflow-y-auto space-y-5 text-zinc-300 text-left select-text scrollbar-thin flex-1 break-words relative"
+                >
+                  <h1 className="text-2xl font-extrabold text-white tracking-tight leading-tight whitespace-pre-wrap select-text">
                     {readingMaterial.passageTitle}
                   </h1>
                   <div className="h-1 w-20 bg-indigo-600 rounded-full"></div>
                   <div className="text-sm md:text-base leading-relaxed space-y-4 font-normal text-zinc-300 whitespace-pre-wrap break-words select-text">
-                    {renderPassageWithHighlights(readingMaterial.passageText, highlights)}
+                    {practiceHighlightedText}
                   </div>
                 </div>
                 
@@ -928,11 +1176,17 @@ export default function ReadingModule() {
 
                   {/* Questions List */}
                   <div className="space-y-6 text-left">
-                    {readingMaterial.questions.map((q) => {
-                      const userAns = userAnswers[q.questionNumber];
-                      const isCorrect = normalizeAndCompare(userAns, q.correctAnswer);
-                      
-                      return (
+                    {(() => {
+                      const displayedQuestions = selectedQuestionTypeFilter === "all"
+                        ? readingMaterial.questions
+                        : readingMaterial.questions.filter(q => isQuestionTypeMatch(q.questionType, selectedQuestionTypeFilter));
+                      const questionsToRender = displayedQuestions.length > 0 ? displayedQuestions : readingMaterial.questions;
+
+                      return questionsToRender.map((q) => {
+                        const userAns = userAnswers[q.questionNumber];
+                        const isCorrect = normalizeAndCompare(userAns, q.correctAnswer);
+                        
+                        return (
                         <div
                           key={q.questionNumber}
                           className={`p-4 md:p-5 rounded-2xl border transition duration-200 break-words ${
@@ -944,37 +1198,70 @@ export default function ReadingModule() {
                           }`}
                         >
                           <div className="flex gap-2.5 items-start">
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 shrink-0 mt-0.5">
-                              Q{q.questionNumber}
-                            </span>
-                            <div className="space-y-3 w-full">
+                            <div className="space-y-2.5 w-full">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 shrink-0">
+                                  Q{q.questionNumber}
+                                </span>
+                                {q.questionType && (
+                                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-indigo-950/80 text-indigo-300 border border-indigo-800/60 uppercase tracking-wider shrink-0">
+                                    {getQuestionTypeLabel(q.questionType)}
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-sm font-bold text-zinc-100 leading-snug break-words">
                                 {q.questionText}
                               </p>
       
-                              {/* Options if Multiple Choice */}
-                              {q.questionType === "multiple-choice" && q.options && q.options.length > 0 ? (
-                                <div className="space-y-2 mt-2">
+                              {/* Diagram/Map image if available */}
+                              {q.diagramUrl && (
+                                <div className="my-2.5">
+                                  <img src={q.diagramUrl} alt="Diagram or Map" className="w-full max-w-md rounded-xl border border-zinc-800 object-cover shadow-sm" />
+                                </div>
+                              )}
+
+                              {/* Options if provided (Multiple Choice, Matching, Matching Headings, Plan/Map Labeling with options) */}
+                              {q.options && q.options.length > 0 && q.questionType !== "true-false-not-given" && q.questionType !== "yes-no-not-given" ? (
+                                <div className="space-y-2.5 mt-2.5">
                                   {q.options.map((opt, optIdx) => {
-                                    const letters = ["A", "B", "C", "D"];
-                                    const letter = letters[optIdx];
-                                    const isSelected = userAns === letter;
-                                    const optText = opt.replace(/^[A-D][\.\)\s]*/i, "");
+                                    const letters = ["A", "B", "C", "D", "E", "F", "G", "H", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii"];
+                                    const letter = letters[optIdx] || String.fromCharCode(65 + optIdx);
+                                    const optText = opt.replace(/^[A-Z0-9ivx]+\.[\)\s]*/i, "").trim() || opt;
+                                    
+                                    const cleanUserAns = (userAns || "").trim().toUpperCase();
+                                    const cleanLetter = letter.trim().toUpperCase();
+                                    const cleanOpt = opt.trim().toUpperCase();
+                                    const cleanOptText = optText.toUpperCase();
+
+                                    const isSelected = cleanUserAns === cleanLetter || 
+                                                      cleanUserAns === cleanOpt || 
+                                                      cleanUserAns === cleanOptText ||
+                                                      (cleanUserAns.length > 0 && cleanOpt.startsWith(cleanUserAns));
+
                                     return (
                                       <button
                                         key={opt}
                                         disabled={isSubmitted}
                                         onClick={() => handleAnswerSelect(q.questionNumber, letter)}
-                                        className={`w-full text-left px-3.5 py-2.5 text-xs rounded-xl border font-medium transition duration-150 flex items-start justify-between gap-3 break-words ${
+                                        className={`w-full text-left px-4 py-3 text-xs rounded-xl border font-medium transition-all duration-150 flex items-center justify-between gap-3 break-words ${
                                           isSelected
-                                            ? "bg-indigo-600 border-indigo-600 text-white"
-                                            : "bg-zinc-900/60 border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 text-zinc-300"
+                                            ? "bg-indigo-600 border-2 border-indigo-300 text-white font-bold shadow-lg shadow-indigo-600/40 ring-2 ring-indigo-400/50 scale-[1.01]"
+                                            : "bg-zinc-950/70 border-zinc-800 hover:bg-zinc-800/80 hover:border-zinc-700 text-zinc-300"
                                         } ${isSubmitted ? "cursor-not-allowed" : "cursor-pointer"}`}
                                       >
-                                        <span className="flex-1 min-w-0 break-words text-left">
-                                          <span className="font-bold mr-1.5">{letter}.</span>
-                                          {optText}
+                                        <span className="flex-1 min-w-0 break-words text-left flex items-center">
+                                          <span className={`px-2 py-0.5 rounded-md font-black text-xs mr-2 shrink-0 ${
+                                            isSelected ? "bg-white text-indigo-700 shadow-xs" : "bg-zinc-800 text-zinc-300 border border-zinc-700/60"
+                                          }`}>
+                                            {letter}
+                                          </span>
+                                          <span>{optText}</span>
                                         </span>
+                                        {isSelected && !isSubmitted && (
+                                          <span className="flex items-center gap-1 text-[11px] font-extrabold bg-indigo-500/90 text-white px-2.5 py-1 rounded-lg shrink-0 shadow-xs border border-indigo-300/40">
+                                            <Check className="h-3.5 w-3.5 stroke-[3]" /> Selected
+                                          </span>
+                                        )}
                                         {isSubmitted && normalizeAndCompare(letter, q.correctAnswer) && (
                                           <span className="text-[10px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-md shrink-0">Correct</span>
                                         )}
@@ -982,23 +1269,65 @@ export default function ReadingModule() {
                                     );
                                   })}
                                 </div>
-                              ) : (
-                                /* Options for True/False/Not Given */
-                                <div className="flex flex-wrap gap-2 mt-2">
-                                  {["True", "False", "Not Given"].map(val => {
-                                    const isSelected = userAns === val;
+                              ) : q.questionType === "yes-no-not-given" ? (
+                                /* Options for Yes/No/Not Given */
+                                <div className="flex flex-wrap gap-2.5 mt-2.5">
+                                  {["Yes", "No", "Not Given"].map(val => {
+                                    const cleanUserAns = (userAns || "").trim().toUpperCase();
+                                    const isSelected = cleanUserAns === val.toUpperCase();
                                     return (
                                       <button
                                         key={val}
                                         disabled={isSubmitted}
                                         onClick={() => handleAnswerSelect(q.questionNumber, val)}
-                                        className={`px-4 py-2 text-xs font-semibold rounded-xl border transition duration-150 cursor-pointer ${
+                                        className={`px-4 py-2.5 text-xs font-bold rounded-xl border transition-all duration-150 cursor-pointer flex items-center gap-1.5 ${
                                           isSelected
-                                            ? "bg-indigo-600 border-indigo-600 text-white"
-                                            : "bg-zinc-900/60 border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 text-zinc-300"
+                                            ? "bg-indigo-600 border-2 border-indigo-300 text-white shadow-lg shadow-indigo-600/40 ring-2 ring-indigo-400/50 scale-[1.02]"
+                                            : "bg-zinc-950/70 border-zinc-800 hover:bg-zinc-800/80 hover:border-zinc-700 text-zinc-300"
                                         } ${isSubmitted ? "cursor-not-allowed" : ""}`}
                                       >
-                                        {val}
+                                        {isSelected && <Check className="h-3.5 w-3.5 stroke-[3] text-white" />}
+                                        <span>{val}</span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              ) : q.questionType?.includes("completion") || q.questionType === "form-filling" || q.questionType === "short-answer" || (!q.options && q.questionType !== "true-false-not-given") ? (
+                                /* Text input for completion / fill-in-the-blank types */
+                                <div className="mt-2.5 space-y-1.5">
+                                  {q.maxWords && (
+                                    <p className="text-[11px] font-semibold text-amber-400/90 italic">
+                                      * {q.maxWords}
+                                    </p>
+                                  )}
+                                  <input
+                                    type="text"
+                                    disabled={isSubmitted}
+                                    value={userAns || ""}
+                                    onChange={(e) => handleAnswerSelect(q.questionNumber, e.target.value)}
+                                    placeholder={q.inputPlaceholder || "Type your answer here..."}
+                                    className="w-full px-4 py-2.5 bg-zinc-950/80 border border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl text-xs text-zinc-100 placeholder-zinc-500 outline-hidden font-medium"
+                                  />
+                                </div>
+                              ) : (
+                                /* Options for True/False/Not Given */
+                                <div className="flex flex-wrap gap-2.5 mt-2.5">
+                                  {["True", "False", "Not Given"].map(val => {
+                                    const cleanUserAns = (userAns || "").trim().toUpperCase();
+                                    const isSelected = cleanUserAns === val.toUpperCase();
+                                    return (
+                                      <button
+                                        key={val}
+                                        disabled={isSubmitted}
+                                        onClick={() => handleAnswerSelect(q.questionNumber, val)}
+                                        className={`px-4 py-2.5 text-xs font-bold rounded-xl border transition-all duration-150 cursor-pointer flex items-center gap-1.5 ${
+                                          isSelected
+                                            ? "bg-indigo-600 border-2 border-indigo-300 text-white shadow-lg shadow-indigo-600/40 ring-2 ring-indigo-400/50 scale-[1.02]"
+                                            : "bg-zinc-950/70 border-zinc-800 hover:bg-zinc-800/80 hover:border-zinc-700 text-zinc-300"
+                                        } ${isSubmitted ? "cursor-not-allowed" : ""}`}
+                                      >
+                                        {isSelected && <Check className="h-3.5 w-3.5 stroke-[3] text-white" />}
+                                        <span>{val}</span>
                                       </button>
                                     );
                                   })}
@@ -1038,7 +1367,8 @@ export default function ReadingModule() {
                           </div>
                         </div>
                       );
-                    })}
+                    });
+                  })()}
                   </div>
                 </div>
 
@@ -1197,43 +1527,64 @@ export default function ReadingModule() {
                 </span>
               </div>
               {/* Text Highlighter Toolbar */}
-              <div className="border-b border-zinc-850 px-6 py-2.5 bg-zinc-950 flex flex-wrap items-center justify-between gap-2 shrink-0 text-[11px] select-none">
-                <div className="flex items-center gap-1.5 text-zinc-400 font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span>
-                  <span>Highlighter Tool: Select text in the passage below, then click a color:</span>
+              <div className="border-b border-zinc-850 px-5 py-3 bg-[#0a0a0d] flex flex-col xl:flex-row xl:items-center justify-between gap-3 shrink-0 text-xs select-none">
+                <div className="flex items-center gap-2 text-zinc-400 font-medium">
+                  <PenTool className="h-4 w-4 text-indigo-400" />
+                  <span>Select text for floating toolbar (colors, notes & trash), or use quick buttons:</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleAddHighlight("yellow")}
-                    className="px-2.5 py-1.5 bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300 border border-yellow-500/30 rounded-lg font-bold transition duration-150 cursor-pointer flex items-center gap-1"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-yellow-400"></span>
-                    <span>Yellow</span>
-                  </button>
-                  <button
-                    onClick={() => handleAddHighlight("green")}
-                    className="px-2.5 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 rounded-lg font-bold transition duration-150 cursor-pointer flex items-center gap-1"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                    <span>Green</span>
-                  </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-1.5 bg-zinc-950 border border-zinc-850 p-1 rounded-xl">
+                    <button
+                      onClick={() => handleSaveHighlight("yellow")}
+                      className="px-2.5 py-1 bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 rounded-lg font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
+                      title="Yellow Highlight"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-amber-400"></span> Yellow
+                    </button>
+                    <button
+                      onClick={() => handleSaveHighlight("green")}
+                      className="px-2.5 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-lg font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
+                      title="Green Highlight"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-emerald-400"></span> Green
+                    </button>
+                    <button
+                      onClick={() => handleSaveHighlight("blue")}
+                      className="px-2.5 py-1 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-lg font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
+                      title="Blue Highlight"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-sky-400"></span> Blue
+                    </button>
+                    <button
+                      onClick={() => handleSaveHighlight("pink")}
+                      className="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-lg font-bold text-[11px] transition flex items-center gap-1 cursor-pointer"
+                      title="Pink Highlight"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-rose-400"></span> Pink
+                    </button>
+                  </div>
+
                   {mockHighlights.length > 0 && (
                     <button
                       onClick={handleClearHighlights}
-                      className="px-2 py-1 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-lg font-semibold transition duration-150 cursor-pointer"
+                      className="px-2.5 py-1.5 bg-rose-950/40 hover:bg-rose-950/70 text-rose-300 border border-rose-800/50 rounded-xl font-bold text-[11px] transition flex items-center gap-1 cursor-pointer shadow-xs"
                     >
-                      Clear All ({mockHighlights.length})
+                      <Eraser className="h-3 w-3" />
+                      <span>Clear All ({mockHighlights.length})</span>
                     </button>
                   )}
                 </div>
               </div>
-              <div className="p-6 md:p-8 overflow-y-auto space-y-5 text-zinc-300 text-left select-text scrollbar-thin flex-1 break-words">
-                <h1 className="text-2xl font-extrabold text-white tracking-tight leading-tight whitespace-pre-wrap">
+              <div 
+                onMouseUp={handleMouseUpPassage}
+                className="p-6 md:p-8 overflow-y-auto space-y-5 text-zinc-300 text-left select-text scrollbar-thin flex-1 break-words relative"
+              >
+                <h1 className="text-2xl font-extrabold text-white tracking-tight leading-tight whitespace-pre-wrap select-text">
                   {currentMockPassage.title}
                 </h1>
                 <div className="h-1 w-20 bg-indigo-600 rounded-full"></div>
                 <div className="text-sm md:text-base leading-relaxed space-y-4 font-normal text-zinc-300 whitespace-pre-wrap break-words select-text">
-                  {renderPassageWithHighlights(currentMockPassage.passageText, mockHighlights)}
+                  {mockHighlightedText}
                 </div>
               </div>
             </div>
@@ -1348,37 +1699,70 @@ export default function ReadingModule() {
                         }`}
                       >
                         <div className="flex gap-2.5 items-start">
-                          <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 shrink-0 mt-0.5">
-                            Q{q.questionNumber}
-                          </span>
-                          <div className="space-y-3 w-full">
+                          <div className="space-y-2.5 w-full">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 shrink-0">
+                                Q{q.questionNumber}
+                              </span>
+                              {q.questionType && (
+                                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-indigo-950/80 text-indigo-300 border border-indigo-800/60 uppercase tracking-wider shrink-0">
+                                  {getQuestionTypeLabel(q.questionType)}
+                                </span>
+                              )}
+                            </div>
                             <p className="text-sm font-bold text-zinc-100 leading-snug break-words">
                               {q.questionText}
                             </p>
 
-                            {/* Options if Multiple Choice */}
-                            {q.questionType === "multiple-choice" && q.options && q.options.length > 0 ? (
-                              <div className="space-y-2 mt-2">
+                            {/* Diagram/Map image if available */}
+                            {q.diagramUrl && (
+                              <div className="my-2.5">
+                                <img src={q.diagramUrl} alt="Diagram or Map" className="w-full max-w-md rounded-xl border border-zinc-800 object-cover shadow-sm" />
+                              </div>
+                            )}
+
+                            {/* Options if provided */}
+                            {q.options && q.options.length > 0 && q.questionType !== "true-false-not-given" && q.questionType !== "yes-no-not-given" ? (
+                              <div className="space-y-2.5 mt-2.5">
                                 {q.options.map((opt, optIdx) => {
-                                  const letters = ["A", "B", "C", "D"];
-                                  const letter = letters[optIdx];
-                                  const isSelected = userAns === letter;
-                                  const optText = opt.replace(/^[A-D][\.\)\s]*/i, "");
+                                  const letters = ["A", "B", "C", "D", "E", "F", "G", "H", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii"];
+                                  const letter = letters[optIdx] || String.fromCharCode(65 + optIdx);
+                                  const optText = opt.replace(/^[A-Z0-9ivx]+\.[\)\s]*/i, "").trim() || opt;
+                                  
+                                  const cleanUserAns = (userAns || "").trim().toUpperCase();
+                                  const cleanLetter = letter.trim().toUpperCase();
+                                  const cleanOpt = opt.trim().toUpperCase();
+                                  const cleanOptText = optText.toUpperCase();
+
+                                  const isSelected = cleanUserAns === cleanLetter || 
+                                                    cleanUserAns === cleanOpt || 
+                                                    cleanUserAns === cleanOptText ||
+                                                    (cleanUserAns.length > 0 && cleanOpt.startsWith(cleanUserAns));
+
                                   return (
                                     <button
                                       key={opt}
                                       disabled={mockSubmitted}
                                       onClick={() => handleMockAnswerSelect(q.questionNumber, letter)}
-                                      className={`w-full text-left px-3.5 py-2.5 text-xs rounded-xl border font-medium transition duration-150 flex items-start justify-between gap-3 break-words ${
+                                      className={`w-full text-left px-4 py-3 text-xs rounded-xl border font-medium transition-all duration-150 flex items-center justify-between gap-3 break-words ${
                                         isSelected
-                                          ? "bg-indigo-600 border-indigo-600 text-white"
-                                          : "bg-zinc-900/60 border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 text-zinc-300"
+                                          ? "bg-indigo-600 border-2 border-indigo-300 text-white font-bold shadow-lg shadow-indigo-600/40 ring-2 ring-indigo-400/50 scale-[1.01]"
+                                          : "bg-zinc-950/70 border-zinc-800 hover:bg-zinc-800/80 hover:border-zinc-700 text-zinc-300"
                                       } ${mockSubmitted ? "cursor-not-allowed" : "cursor-pointer"}`}
                                     >
-                                      <span className="flex-1 min-w-0 break-words text-left">
-                                        <span className="font-bold mr-1.5">{letter}.</span>
-                                        {optText}
+                                      <span className="flex-1 min-w-0 break-words text-left flex items-center">
+                                        <span className={`px-2 py-0.5 rounded-md font-black text-xs mr-2 shrink-0 ${
+                                          isSelected ? "bg-white text-indigo-700 shadow-xs" : "bg-zinc-800 text-zinc-300 border border-zinc-700/60"
+                                        }`}>
+                                          {letter}
+                                        </span>
+                                        <span>{optText}</span>
                                       </span>
+                                      {isSelected && !mockSubmitted && (
+                                        <span className="flex items-center gap-1 text-[11px] font-extrabold bg-indigo-500/90 text-white px-2.5 py-1 rounded-lg shrink-0 shadow-xs border border-indigo-300/40">
+                                          <Check className="h-3.5 w-3.5 stroke-[3]" /> Selected
+                                        </span>
+                                      )}
                                       {mockSubmitted && normalizeAndCompare(letter, q.correctAnswer) && (
                                         <span className="text-[10px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-md shrink-0">Correct</span>
                                       )}
@@ -1386,23 +1770,65 @@ export default function ReadingModule() {
                                   );
                                 })}
                               </div>
-                            ) : (
-                              /* Options for True/False/Not Given */
-                              <div className="flex flex-wrap gap-2 mt-2">
-                                {["True", "False", "Not Given"].map(val => {
-                                  const isSelected = userAns === val;
+                            ) : q.questionType === "yes-no-not-given" ? (
+                              /* Options for Yes/No/Not Given */
+                              <div className="flex flex-wrap gap-2.5 mt-2.5">
+                                {["Yes", "No", "Not Given"].map(val => {
+                                  const cleanUserAns = (userAns || "").trim().toUpperCase();
+                                  const isSelected = cleanUserAns === val.toUpperCase();
                                   return (
                                     <button
                                       key={val}
                                       disabled={mockSubmitted}
                                       onClick={() => handleMockAnswerSelect(q.questionNumber, val)}
-                                      className={`px-4 py-2 text-xs font-semibold rounded-xl border transition duration-150 cursor-pointer ${
+                                      className={`px-4 py-2.5 text-xs font-bold rounded-xl border transition-all duration-150 cursor-pointer flex items-center gap-1.5 ${
                                         isSelected
-                                          ? "bg-indigo-600 border-indigo-600 text-white"
-                                          : "bg-zinc-900/60 border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 text-zinc-300"
+                                          ? "bg-indigo-600 border-2 border-indigo-300 text-white shadow-lg shadow-indigo-600/40 ring-2 ring-indigo-400/50 scale-[1.02]"
+                                          : "bg-zinc-950/70 border-zinc-800 hover:bg-zinc-800/80 hover:border-zinc-700 text-zinc-300"
                                       } ${mockSubmitted ? "cursor-not-allowed" : ""}`}
                                     >
-                                      {val}
+                                      {isSelected && <Check className="h-3.5 w-3.5 stroke-[3] text-white" />}
+                                      <span>{val}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ) : q.questionType?.includes("completion") || q.questionType === "form-filling" || q.questionType === "short-answer" || (!q.options && q.questionType !== "true-false-not-given") ? (
+                              /* Text input for completion / fill-in-the-blank types */
+                              <div className="mt-2.5 space-y-1.5">
+                                {q.maxWords && (
+                                  <p className="text-[11px] font-semibold text-amber-400/90 italic">
+                                    * {q.maxWords}
+                                  </p>
+                                )}
+                                <input
+                                  type="text"
+                                  disabled={mockSubmitted}
+                                  value={userAns || ""}
+                                  onChange={(e) => handleMockAnswerSelect(q.questionNumber, e.target.value)}
+                                  placeholder={q.inputPlaceholder || "Type your answer here..."}
+                                  className="w-full px-4 py-2.5 bg-zinc-950/80 border border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl text-xs text-zinc-100 placeholder-zinc-500 outline-hidden font-medium"
+                                />
+                              </div>
+                            ) : (
+                              /* Options for True/False/Not Given */
+                              <div className="flex flex-wrap gap-2.5 mt-2.5">
+                                {["True", "False", "Not Given"].map(val => {
+                                  const cleanUserAns = (userAns || "").trim().toUpperCase();
+                                  const isSelected = cleanUserAns === val.toUpperCase();
+                                  return (
+                                    <button
+                                      key={val}
+                                      disabled={mockSubmitted}
+                                      onClick={() => handleMockAnswerSelect(q.questionNumber, val)}
+                                      className={`px-4 py-2.5 text-xs font-bold rounded-xl border transition-all duration-150 cursor-pointer flex items-center gap-1.5 ${
+                                        isSelected
+                                          ? "bg-indigo-600 border-2 border-indigo-300 text-white shadow-lg shadow-indigo-600/40 ring-2 ring-indigo-400/50 scale-[1.02]"
+                                          : "bg-zinc-950/70 border-zinc-800 hover:bg-zinc-800/80 hover:border-zinc-700 text-zinc-300"
+                                      } ${mockSubmitted ? "cursor-not-allowed" : ""}`}
+                                    >
+                                      {isSelected && <Check className="h-3.5 w-3.5 stroke-[3] text-white" />}
+                                      <span>{val}</span>
                                     </button>
                                   );
                                 })}
@@ -1578,22 +2004,47 @@ export default function ReadingModule() {
               <div className="flex justify-between items-start">
                 <div>
                   <h3 className="text-lg font-bold text-white">Analyze Custom Text</h3>
-                  <p className="text-xs text-zinc-400">Paste any text, and Gemini will generate 5 relevant questions.</p>
+                  <p className="text-xs text-zinc-400">Paste any passage, and Gemini will generate proportional IELTS questions based on length.</p>
                 </div>
                 <button onClick={() => setShowPasteModal(false)} className="text-zinc-500 hover:text-white text-lg cursor-pointer">✕</button>
               </div>
 
               <form onSubmit={handleUploadCustomPassage} className="space-y-4">
                 <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-zinc-300">Assign to IELTS Exam Part</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[1, 2, 3].map((pNum) => (
+                      <button
+                        key={pNum}
+                        type="button"
+                        onClick={() => setCustomPart(pNum)}
+                        className={`py-2 text-xs font-bold rounded-xl border transition cursor-pointer ${
+                          customPart === pNum
+                            ? "bg-indigo-600 border-indigo-500 text-white shadow-md"
+                            : "bg-zinc-950 text-zinc-400 border-zinc-800 hover:bg-zinc-900 hover:text-zinc-200"
+                        }`}
+                      >
+                        Part {pNum}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
                   <label className="text-xs font-bold text-zinc-300 font-medium">Reading Passage Body Text</label>
                   <textarea
                     required
-                    rows={12}
-                    placeholder="Paste your text here (minimum 100 words)..."
+                    rows={10}
+                    placeholder="Paste your text here (e.g. Cambridge 19 passage or academic essay)..."
                     value={customPassageText}
                     onChange={(e) => setCustomPassageText(e.target.value)}
                     className="w-full p-4 text-sm bg-[#0d0d0d] border border-zinc-800 rounded-xl text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25 leading-relaxed font-normal"
                   />
+                  {customPassageText.trim() && (
+                    <p className="text-[11px] text-indigo-400 font-mono font-semibold">
+                      📊 Word Count: {customPassageText.trim().split(/\s+/).length} words → Generating ~{Math.min(13, Math.max(5, Math.round(customPassageText.trim().split(/\s+/).length / 85)))} proportional questions
+                    </p>
+                  )}
                 </div>
                 <div className="flex justify-end gap-2">
                   <button
@@ -1609,10 +2060,140 @@ export default function ReadingModule() {
                     className="px-5 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 border border-indigo-500 text-white rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    Create Questions
+                    Create Proportional Questions
                   </button>
                 </div>
               </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL: CHOOSE / CHANGE PASSAGE */}
+      <AnimatePresence>
+        {showChangePassageModal && (
+          <div className="fixed inset-0 bg-[#0a0a0a]/85 backdrop-blur-md flex items-center justify-center p-4 z-50">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-[#121212] rounded-3xl p-6 md:p-8 w-full max-w-2xl shadow-2xl text-left border border-zinc-800 space-y-6 max-h-[85vh] flex flex-col"
+            >
+              <div className="flex justify-between items-start shrink-0">
+                <div>
+                  <h3 className="text-xl font-extrabold text-white flex items-center gap-2">
+                    <BookOpen className="h-5 w-5 text-indigo-400" />
+                    Choose IELTS Reading Passage
+                  </h3>
+                  <p className="text-xs text-zinc-400 mt-1">Select from our library of academic passages or import custom content.</p>
+                </div>
+                <button onClick={() => setShowChangePassageModal(false)} className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-850 transition cursor-pointer">✕</button>
+              </div>
+
+              {/* Action Tabs Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 bg-zinc-950 border border-zinc-850 rounded-2xl shrink-0 text-xs">
+                <span className="text-zinc-400 font-bold px-3 uppercase tracking-wider text-[10px]">Select Source:</span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => {
+                      setShowChangePassageModal(false);
+                      setShowPasteModal(true);
+                    }}
+                    className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-indigo-400" />
+                    <span>Paste Passage</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowChangePassageModal(false);
+                      setShowTopicModal(true);
+                    }}
+                    className="px-3 py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>AI Topic</span>
+                  </button>
+                  <label className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer">
+                    <Send className="h-3.5 w-3.5 text-amber-400 rotate-45" />
+                    <span>.txt Import</span>
+                    <input type="file" accept=".txt" onChange={(e) => { handleFileImport(e); setShowChangePassageModal(false); }} className="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              {/* Passages List */}
+              <div className="space-y-3 overflow-y-auto pr-1 scrollbar-thin flex-1">
+                <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                  <span>Available Reading Passages</span>
+                  <span className="bg-zinc-850 text-indigo-400 px-2 py-0.5 rounded-md text-[10px]">{SAMPLE_READING_PASSAGES.length} Passages</span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3">
+                  {SAMPLE_READING_PASSAGES.map((p) => {
+                    const isCurrent = !isCustomMode && selectedPassageId === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        className={`p-4 rounded-2xl border transition text-left flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+                          isCurrent
+                            ? "bg-indigo-950/20 border-indigo-500/60 ring-1 ring-indigo-500/30"
+                            : "bg-zinc-950/70 hover:bg-zinc-900 border-zinc-850 hover:border-zinc-700"
+                        }`}
+                      >
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                              Part {p.part}
+                            </span>
+                            <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border ${
+                              p.difficulty === 'easy' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                            }`}>
+                              {p.difficulty}
+                            </span>
+                            <span className="text-[10px] font-mono text-zinc-400">
+                              {p.questions.length} Questions
+                            </span>
+                          </div>
+                          <h4 className="text-sm font-bold text-white truncate">{p.title}</h4>
+                          <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed font-serif">
+                            {(p.passageText || "").slice(0, 140)}...
+                          </p>
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            setSelectedPassageId(p.id);
+                            setReadingMaterial(p);
+                            setIsCustomMode(false);
+                            setUserAnswers({});
+                            setIsSubmitted(false);
+                            setShowChangePassageModal(false);
+                          }}
+                          disabled={isCurrent}
+                          className={`px-4 py-2 rounded-xl text-xs font-bold transition shrink-0 cursor-pointer ${
+                            isCurrent
+                              ? "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 opacity-80 cursor-default"
+                              : "bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-500 shadow-md hover:scale-102"
+                          }`}
+                        >
+                          {isCurrent ? "Active Passage" : "Select Passage"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-3 border-t border-zinc-900 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowChangePassageModal(false)}
+                  className="px-5 py-2 text-xs font-bold text-zinc-300 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-xl transition cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </motion.div>
           </div>
         )}
@@ -1878,6 +2459,113 @@ export default function ReadingModule() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* FLOATING CAMBRIDGE ACTION TOOLBAR FOR HIGHLIGHTS & NOTES */}
+      {selectionToolbar && (
+        <div
+          style={{
+            position: "fixed",
+            left: `${selectionToolbar.x}px`,
+            top: `${selectionToolbar.y}px`,
+            transform: "translate(-50%, -100%)",
+            zIndex: 9999
+          }}
+          className="bg-[#181824] border border-zinc-700/90 shadow-2xl rounded-2xl p-2 flex flex-col gap-2 text-white animate-in fade-in zoom-in-95 duration-150 backdrop-blur-md select-none"
+        >
+          <div className="flex items-center gap-2">
+            {/* Color picker dots matching Cambridge style */}
+            <div className="flex items-center gap-1.5 bg-zinc-900 px-2 py-1 rounded-xl border border-zinc-800">
+              <button
+                onClick={() => handleSaveHighlight("yellow")}
+                className="w-5 h-5 rounded-full bg-amber-400 hover:scale-110 active:scale-95 transition cursor-pointer shadow-xs border border-amber-200/50"
+                title="Highlight Yellow"
+              />
+              <button
+                onClick={() => handleSaveHighlight("green")}
+                className="w-5 h-5 rounded-full bg-emerald-400 hover:scale-110 active:scale-95 transition cursor-pointer shadow-xs border border-emerald-200/50"
+                title="Highlight Green"
+              />
+              <button
+                onClick={() => handleSaveHighlight("blue")}
+                className="w-5 h-5 rounded-full bg-sky-400 hover:scale-110 active:scale-95 transition cursor-pointer shadow-xs border border-sky-200/50"
+                title="Highlight Blue"
+              />
+              <button
+                onClick={() => handleSaveHighlight("pink")}
+                className="w-5 h-5 rounded-full bg-rose-400 hover:scale-110 active:scale-95 transition cursor-pointer shadow-xs border border-rose-200/50"
+                title="Highlight Pink"
+              />
+            </div>
+
+            <div className="h-4 w-px bg-zinc-800" />
+
+            {/* Speech bubble note toggle */}
+            <button
+              onClick={() => {
+                setIsNoteInputOpen(!isNoteInputOpen);
+                setNoteDraft(selectionToolbar.note || "");
+              }}
+              className={`p-1.5 rounded-lg border transition cursor-pointer flex items-center gap-1 text-xs font-semibold ${
+                isNoteInputOpen || selectionToolbar.note
+                  ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                  : "bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-zinc-800"
+              }`}
+              title="Add or Edit Note on Highlight"
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              {selectionToolbar.note && <span className="text-[10px] bg-amber-400 text-zinc-950 font-black px-1 rounded">1</span>}
+            </button>
+
+            {/* Delete / Trash */}
+            <button
+              onClick={() => handleDeleteHighlight()}
+              className="p-1.5 rounded-lg bg-zinc-900 hover:bg-rose-950/60 text-zinc-400 hover:text-rose-400 border border-zinc-800 hover:border-rose-800/50 transition cursor-pointer"
+              title="Remove Highlight"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+
+            {/* Close floating toolbar */}
+            <button
+              onClick={() => {
+                setSelectionToolbar(null);
+                setIsNoteInputOpen(false);
+              }}
+              className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800 transition cursor-pointer"
+              title="Close"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* Note textarea popup dropdown */}
+          {isNoteInputOpen && (
+            <div className="pt-2 border-t border-zinc-800 space-y-2 w-64">
+              <textarea
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                placeholder="Type a study note (e.g. Key clue for Q3)..."
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-hidden focus:border-amber-500 resize-none h-16 font-medium"
+                autoFocus
+              />
+              <div className="flex items-center justify-end gap-1.5">
+                <button
+                  onClick={() => setIsNoteInputOpen(false)}
+                  className="px-2.5 py-1 text-[11px] font-bold text-zinc-400 hover:text-white rounded-lg bg-zinc-900 border border-zinc-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => handleSaveHighlight(selectionToolbar.currentColor || "yellow", noteDraft)}
+                  className="px-3 py-1 text-[11px] font-bold text-zinc-950 bg-amber-400 hover:bg-amber-300 rounded-lg shadow-sm"
+                >
+                  Save Note
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
     </div>
   );

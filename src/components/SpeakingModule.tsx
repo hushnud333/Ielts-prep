@@ -27,6 +27,12 @@ export default function SpeakingModule() {
   const [savedRecordings, setSavedRecordings] = useState<SavedRecording[]>([]);
   const [activeEvaluation, setActiveEvaluation] = useState<SpeakingEvaluation | null>(null);
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
+  const [toast, setToast] = useState<{ text: string; type: "success" | "error" | "info" } | null>(null);
+
+  const showToast = (text: string, type: "success" | "error" | "info" = "info") => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 4000);
+  };
 
   // Custom question additions & scratchpad states
   const [isCustomModalOpen, setIsCustomModalOpen] = useState<boolean>(false);
@@ -248,7 +254,7 @@ export default function SpeakingModule() {
               prepTimerRef.current = null;
             }
             setIsPrepActive(false);
-            alert("Preparation time is up! Click record to start speaking.");
+            showToast("Preparation time is up! Click record to start speaking.", "info");
             return 60;
           }
           return prev - 1;
@@ -311,10 +317,7 @@ export default function SpeakingModule() {
 
     } catch (err: any) {
       console.error(err);
-      alert(
-        "Microphone Access Blocked! Please ensure that you have granted microphone permissions in your browser. " +
-        "Additionally, check if the parent window is blocking frame permissions."
-      );
+      showToast("Microphone Access Blocked! Please ensure that you have granted microphone permissions in your browser.", "error");
       setRecordingStatus("Ready (Mic Permission Denied)");
     }
   };
@@ -376,12 +379,12 @@ export default function SpeakingModule() {
 
   const handleEvaluateSpeaking = async () => {
     if (!audioBase64) {
-      alert("Please record an answer first.");
+      showToast("Please record an answer first.", "info");
       return;
     }
 
     if (recordTime < 3) {
-      alert("Your recording is too short (less than 3 seconds). Please speak clearly for at least 3 to 5 seconds before submitting for AI evaluation.");
+      showToast("Your recording is too short (less than 3 seconds). Please speak clearly for at least 3 to 5 seconds before submitting for AI evaluation.", "info");
       return;
     }
 
@@ -437,9 +440,10 @@ export default function SpeakingModule() {
 
       // Save speaking attempt to centralized performance history
       saveAttempt("speaking", practiceTitle, data.overallBand, 9.0, data.overallBand, recordTime || 120);
+      showToast("Speaking evaluation completed!", "success");
 
     } catch (err: any) {
-      alert("AI Speaking Evaluation Error: " + err.message);
+      showToast("AI Speaking Evaluation Error: " + err.message, "error");
     } finally {
       setIsEvaluating(false);
     }
@@ -467,7 +471,7 @@ export default function SpeakingModule() {
         audio.play();
       }
     }
-    alert(`Replaying your response for: "${recording.cueCardTitle}"`);
+    showToast(`Replaying your response for: "${recording.cueCardTitle}"`, "info");
   };
 
   const handleShowSavedEvaluation = (recording: SavedRecording) => {
@@ -514,7 +518,7 @@ export default function SpeakingModule() {
     e.preventDefault();
     if (newQuestionType === "part1") {
       if (!newPart1Topic.trim() || !newPart1Question.trim()) {
-        alert("Please fill in both the Topic name and the Question text.");
+        showToast("Please fill in both the Topic name and the Question text.", "info");
         return;
       }
       const cleanedTopic = newPart1Topic.trim();
@@ -573,7 +577,7 @@ export default function SpeakingModule() {
       setIsCustomModalOpen(false);
     } else {
       if (!newCueTitle.trim()) {
-        alert("Please fill in the Cue Card Topic Title.");
+        showToast("Please fill in the Cue Card Topic Title.", "info");
         return;
       }
       // Bullet points splits by line breaks
@@ -663,8 +667,8 @@ export default function SpeakingModule() {
       const speaking = attempts.filter(a => a.module === "speaking");
 
       const getAvg = (list: typeof attempts) => {
-        if (list.length === 0) return 6.0;
-        return list.reduce((sum, a) => sum + (a.bandScore || 6.0), 0) / list.length;
+        if (list.length === 0) return 0;
+        return list.reduce((sum, a) => sum + (typeof a.bandScore === "number" ? a.bandScore : 0), 0) / list.length;
       };
 
       const avgR = getAvg(reading);
@@ -686,10 +690,10 @@ export default function SpeakingModule() {
       };
     } catch (e) {
       return {
-        reading: { score: 6.0, level: "Competent", count: 0 },
-        listening: { score: 6.0, level: "Competent", count: 0 },
-        writing: { score: 6.0, level: "Competent", count: 0 },
-        speaking: { score: 6.0, level: "Competent", count: 0 }
+        reading: { score: 0, level: "Get Started", count: 0 },
+        listening: { score: 0, level: "Get Started", count: 0 },
+        writing: { score: 0, level: "Get Started", count: 0 },
+        speaking: { score: 0, level: "Get Started", count: 0 }
       };
     }
   }, [isProTipsOpen]);
@@ -708,6 +712,28 @@ export default function SpeakingModule() {
 
   return (
     <div className="space-y-6" id="speaking-container">
+      {/* Toast Notification Banner */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between shadow-lg ${
+              toast.type === "error"
+                ? "bg-rose-500/10 border-rose-500/20 text-rose-300"
+                : toast.type === "success"
+                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
+                : "bg-indigo-500/10 border-indigo-500/20 text-indigo-300"
+            }`}
+          >
+            <span>{toast.text}</span>
+            <button onClick={() => setToast(null)} className="ml-2 hover:opacity-80 cursor-pointer">
+              <X className="h-4 w-4" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* Page header banner */}
       <div className="bg-[#0d0d0d] border border-zinc-800 rounded-2xl p-4 md:p-6 shadow-xs flex flex-col xl:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3 w-full xl:w-auto text-left">

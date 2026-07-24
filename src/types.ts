@@ -1,8 +1,29 @@
+export type IELTSQuestionType =
+  | 'multiple-choice'
+  | 'true-false-not-given'
+  | 'yes-no-not-given'
+  | 'matching'
+  | 'matching-headings'
+  | 'matching-features'
+  | 'matching-information'
+  | 'plan-labeling'
+  | 'map-labeling'
+  | 'diagram-labeling'
+  | 'form-filling'
+  | 'table-completion'
+  | 'note-completion'
+  | 'summary-completion'
+  | 'sentence-completion'
+  | 'short-answer';
+
 export interface Question {
   questionNumber: number;
-  questionType: 'multiple-choice' | 'true-false-not-given';
+  questionType: IELTSQuestionType | string;
   questionText: string;
-  options?: string[];
+  options?: string[]; // Options for Multiple Choice, Matching Headings, or selection list
+  diagramUrl?: string; // Optional image / diagram / plan URL for labeling
+  maxWords?: string; // e.g., "NO MORE THAN TWO WORDS AND/OR A NUMBER"
+  inputPlaceholder?: string; // Placeholder hint for text completion input
   correctAnswer: string;
   explanation: string;
 }
@@ -10,7 +31,7 @@ export interface Question {
 export interface ReadingMaterial {
   id?: string;
   title?: string;
-  passageTitle: string;
+  passageTitle?: string;
   passageText: string;
   questions: Question[];
   difficulty?: 'easy' | 'hard';
@@ -79,6 +100,46 @@ export interface SavedRecording {
   evaluation?: SpeakingEvaluation;
 }
 
+export type StandardIELTSQuestionType =
+  | 'MULTIPLE_CHOICE_SINGLE'
+  | 'MULTIPLE_CHOICE_MULTI'
+  | 'MATCHING'
+  | 'PLAN_MAP_DIAGRAM_LABELLING'
+  | 'FORM_NOTE_TABLE_FLOWCHART_SUMMARY_COMPLETION'
+  | 'SENTENCE_COMPLETION'
+  | 'SHORT_ANSWER';
+
+export interface StandardTestMetadata {
+  section_number: number;
+  topic: string;
+  context_type: 'conversation' | 'monologue' | string;
+  target_band: string;
+}
+
+export interface StandardAudioScript {
+  speakers: string[];
+  transcript: string;
+}
+
+export interface ListeningQuestion {
+  id: string;
+  questionNumber?: number;
+  questionType?: IELTSQuestionType | StandardIELTSQuestionType | string;
+  type?: StandardIELTSQuestionType | string;
+  instruction?: string;
+  prompt_text?: string;
+  questionText: string;
+  options?: string[];
+  diagramUrl?: string;
+  maxWords?: string;
+  inputPlaceholder?: string;
+  correctAnswer: string;
+  correct_answer?: string;
+  acceptableSynonyms?: string[];
+  acceptable_synonyms?: string[];
+  explanation: string;
+}
+
 export interface ListeningMaterial {
   id: string;
   title: string;
@@ -86,13 +147,9 @@ export interface ListeningMaterial {
   audioScript?: string;
   difficulty?: 'easy' | 'hard';
   part?: number;
-  questions: {
-    id: string;
-    questionText: string;
-    options: string[];
-    correctAnswer: string;
-    explanation: string;
-  }[];
+  test_metadata?: StandardTestMetadata;
+  audio_script?: StandardAudioScript;
+  questions: ListeningQuestion[];
 }
 
 export interface PerformanceAttempt {

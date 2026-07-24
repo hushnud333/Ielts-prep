@@ -6,6 +6,30 @@ import { ListeningMaterial } from "../types";
 import { saveAttempt, calculateListeningBand, getAttempts } from "../lib/performance";
 import { MOCK_LISTENING_SECTIONS, MOCK_LISTENING_QUESTIONS, ieltsListeningBandTable } from "../mockListeningData";
 
+const getQuestionTypeLabel = (type?: string): string => {
+  if (!type) return "Question";
+  const map: Record<string, string> = {
+    "MULTIPLE_CHOICE_SINGLE": "Multiple Choice (Single)",
+    "MULTIPLE_CHOICE_MULTI": "Multiple Choice (Select 2+)",
+    "MATCHING": "Matching",
+    "PLAN_MAP_DIAGRAM_LABELLING": "Plan / Map / Diagram Labelling",
+    "FORM_NOTE_TABLE_FLOWCHART_SUMMARY_COMPLETION": "Form / Note / Table / Flowchart / Summary Completion",
+    "SENTENCE_COMPLETION": "Sentence Completion",
+    "SHORT_ANSWER": "Short Answer",
+    "multiple-choice": "Multiple Choice",
+    "true-false-not-given": "True / False / Not Given",
+    "plan-labeling": "Plan Labeling",
+    "map-labeling": "Map Labeling",
+    "diagram-labeling": "Diagram Labeling",
+    "form-filling": "Form Filling",
+    "table-completion": "Table Completion",
+    "note-completion": "Note Completion",
+    "summary-completion": "Summary Completion",
+    "gap-fill": "Gap-Fill"
+  };
+  return map[type] || type.replace(/_/g, " ").replace(/-/g, " ").toUpperCase();
+};
+
 export default function ListeningModule() {
   // --- COACH PRO-TIPS STATE ---
   const [isProTipsOpen, setIsProTipsOpen] = useState<boolean>(false);
@@ -20,8 +44,8 @@ export default function ListeningModule() {
       const speaking = attempts.filter(a => a.module === "speaking");
 
       const getAvg = (list: typeof attempts) => {
-        if (list.length === 0) return 6.0;
-        return list.reduce((sum, a) => sum + (a.bandScore || 6.0), 0) / list.length;
+        if (list.length === 0) return 0;
+        return list.reduce((sum, a) => sum + (typeof a.bandScore === "number" ? a.bandScore : 0), 0) / list.length;
       };
 
       const avgR = getAvg(reading);
@@ -43,10 +67,10 @@ export default function ListeningModule() {
       };
     } catch (e) {
       return {
-        reading: { score: 6.0, level: "Competent", count: 0 },
-        listening: { score: 6.0, level: "Competent", count: 0 },
-        writing: { score: 6.0, level: "Competent", count: 0 },
-        speaking: { score: 6.0, level: "Competent", count: 0 }
+        reading: { score: 0, level: "Get Started", count: 0 },
+        listening: { score: 0, level: "Get Started", count: 0 },
+        writing: { score: 0, level: "Get Started", count: 0 },
+        speaking: { score: 0, level: "Get Started", count: 0 }
       };
     }
   }, [isProTipsOpen]);
@@ -56,10 +80,81 @@ export default function ListeningModule() {
   const [isCustomMode, setIsCustomMode] = useState<boolean>(false);
   const [listeningMaterial, setListeningMaterial] = useState<ListeningMaterial>(SAMPLE_LISTENING_MATERIALS[0]);
   const [showTopicModal, setShowTopicModal] = useState<boolean>(false);
+  const [showPasteModal, setShowPasteModal] = useState<boolean>(false);
+  const [showChangeTrackModal, setShowChangeTrackModal] = useState<boolean>(false);
   const [customTopic, setCustomTopic] = useState<string>("");
+  const [customTranscriptText, setCustomTranscriptText] = useState<string>("");
   const [customDifficulty, setCustomDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [customPart, setCustomPart] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+
+  // Upload/Paste custom transcript & generate questions
+  const handleUploadCustomTranscript = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customTranscriptText.trim()) return;
+
+    setIsLoading(true);
+    setShowPasteModal(false);
+    try {
+      const response = await fetch("/api/ielts/generate-listening", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          topic: `Custom Transcript - Part ${customPart}`, 
+          difficulty: customDifficulty, 
+          part: customPart,
+          transcriptText: customTranscriptText 
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to generate questions from transcript.");
+      const data = await response.json();
+      setListeningMaterial(data);
+      setUserAnswers({});
+      setIsSubmitted(false);
+      setIsCustomMode(true);
+    } catch (err: any) {
+      alert("Error processing transcript: " + err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Import transcript via .txt file
+  const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      const text = evt.target?.result as string;
+      if (!text) return;
+      
+      setIsLoading(true);
+      try {
+        const response = await fetch("/api/ielts/generate-listening", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ 
+            topic: file.name.replace(/\.[^/.]+$/, ""), 
+            difficulty: customDifficulty, 
+            part: customPart,
+            transcriptText: text 
+          }),
+        });
+        if (!response.ok) throw new Error("Failed to process file.");
+        const data = await response.json();
+        setListeningMaterial(data);
+        setUserAnswers({});
+        setIsSubmitted(false);
+        setIsCustomMode(true);
+      } catch (err: any) {
+        alert("Error importing file: " + err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    reader.readAsText(file);
+  };
   
   const handleGenerateAIListening = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,11 +189,13 @@ export default function ListeningModule() {
   const [difficultyFilter, setDifficultyFilter] = useState<'all' | 'easy' | 'hard'>('all');
   const [partFilter, setPartFilter] = useState<'all' | number>('all');
 
-  const filteredMaterials = SAMPLE_LISTENING_MATERIALS.filter(item => {
-    const matchesDiff = difficultyFilter === 'all' || item.difficulty === difficultyFilter;
-    const matchesPart = partFilter === 'all' || item.part === partFilter;
-    return matchesDiff && matchesPart;
-  });
+  const filteredMaterials = React.useMemo(() => {
+    return SAMPLE_LISTENING_MATERIALS.filter(item => {
+      const matchesDiff = difficultyFilter === 'all' || item.difficulty === difficultyFilter;
+      const matchesPart = partFilter === 'all' || item.part === partFilter;
+      return matchesDiff && matchesPart;
+    });
+  }, [difficultyFilter, partFilter]);
 
   const material = isCustomMode ? listeningMaterial : (SAMPLE_LISTENING_MATERIALS.find(m => m.id === selectedMaterialId) || filteredMaterials[0] || SAMPLE_LISTENING_MATERIALS[0]);
   const [userAnswers, setUserAnswers] = useState<Record<string, string>>({});
@@ -503,15 +600,24 @@ export default function ListeningModule() {
 
         <div className="w-full sm:w-auto flex flex-wrap items-center gap-2.5 justify-end">
           <button
+            onClick={() => setShowPasteModal(true)}
+            className="px-3.5 py-2 text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-xl transition duration-150 flex items-center gap-1.5 cursor-pointer"
+            id="listening-paste-btn"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            Paste Transcript
+          </button>
+
+          <button
             onClick={() => setShowTopicModal(true)}
-            className="px-4 py-2 text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-xl transition duration-150 flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-xl transition duration-150 flex items-center gap-1.5 cursor-pointer"
             id="listening-ai-topic-btn"
           >
             <Sparkles className="h-3.5 w-3.5 animate-pulse" />
             AI Topic
           </button>
 
-          <label className="px-4 py-2 text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-750 rounded-xl transition duration-150 flex items-center gap-1.5 cursor-pointer">
+          <label className="px-3.5 py-2 text-xs font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-750 rounded-xl transition duration-150 flex items-center gap-1.5 cursor-pointer">
             <AudioLines className="h-3.5 w-3.5" />
             + Upload Practice Audio
             <input type="file" accept="audio/*" onChange={handleAudioUpload} className="hidden" />
@@ -520,18 +626,18 @@ export default function ListeningModule() {
       </div>
 
       {/* Mode Switcher Banner & Examiner Coach Trigger */}
-      <div className="flex flex-col md:flex-row gap-3 items-stretch justify-between bg-zinc-950 p-1.5 rounded-2xl border border-zinc-900 shadow-md">
-        <div className="flex-1 flex flex-col sm:flex-row gap-1.5">
+      <div className="flex flex-col md:flex-row gap-3 items-stretch justify-between bg-zinc-950 p-2 rounded-2xl border border-zinc-850/80 shadow-xl">
+        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button
             onClick={() => setListeningMode("practice")}
-            className={`flex-1 py-3 text-xs font-extrabold rounded-xl border transition duration-150 flex items-center justify-center gap-2 cursor-pointer ${
+            className={`px-4 py-3 text-xs font-extrabold rounded-xl border transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer ${
               listeningMode === "practice"
-                ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-950/20"
-                : "border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+                ? "bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 border-indigo-400 text-white shadow-lg shadow-indigo-950/50 ring-1 ring-indigo-400/30"
+                : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 hover:border-zinc-700"
             }`}
           >
-            <Headphones className="h-4 w-4" />
-            Modular Practice Mode (easy/hard)
+            <Headphones className="h-4 w-4 shrink-0 text-indigo-300" />
+            <span className="truncate">Modular Practice Mode</span>
           </button>
           <button
             onClick={() => {
@@ -540,14 +646,14 @@ export default function ListeningModule() {
                 handleStartMockExam();
               }
             }}
-            className={`flex-1 py-3 text-xs font-extrabold rounded-xl border transition duration-150 flex items-center justify-center gap-2 cursor-pointer ${
+            className={`px-4 py-3 text-xs font-extrabold rounded-xl border transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer ${
               listeningMode === "mock"
-                ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-950/20"
-                : "border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900"
+                ? "bg-gradient-to-r from-purple-600 via-purple-600 to-purple-700 border-purple-400 text-white shadow-lg shadow-purple-950/50 ring-1 ring-purple-400/30"
+                : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 hover:border-zinc-700"
             }`}
           >
-            <Timer className="h-4 w-4" />
-            30-Min Mock Exam (4 Parts, 40 Qs)
+            <Timer className="h-4 w-4 shrink-0 text-purple-300" />
+            <span className="truncate">30-Min Mock Exam (4 Parts, 40 Qs)</span>
           </button>
         </div>
         <button
@@ -555,7 +661,7 @@ export default function ListeningModule() {
             setProTipsTab("listening");
             setIsProTipsOpen(true);
           }}
-          className="px-4 py-3 md:py-0 text-xs font-extrabold bg-gradient-to-r from-amber-500/10 to-indigo-500/10 hover:from-amber-500/15 hover:to-indigo-500/15 text-amber-400 border border-amber-500/25 rounded-xl transition duration-150 flex items-center justify-center gap-2 cursor-pointer"
+          className="px-4 py-3 md:py-0 text-xs font-extrabold bg-gradient-to-r from-amber-500/10 via-indigo-500/10 to-amber-500/10 hover:from-amber-500/20 hover:to-indigo-500/20 text-amber-400 border border-amber-500/30 rounded-xl transition duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
         >
           <Sparkles className="h-4 w-4 text-amber-400 animate-pulse" />
           Examiner Pro-Tips Coach
@@ -564,6 +670,37 @@ export default function ListeningModule() {
 
       {listeningMode === "practice" && (
         <>
+          {/* Practice Action Bar */}
+          <div className="bg-[#0d0d0d] border border-zinc-800 rounded-2xl p-4 md:p-6 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-3 w-full sm:w-auto">
+              <Headphones className="h-6 w-6 text-indigo-400" id="listening-icon" />
+              <div className="text-left">
+                <h2 className="text-lg font-bold text-white leading-snug">Listening Passages & Tracks</h2>
+                <p className="text-xs text-zinc-400">Practice IELTS Listening across Parts 1, 2, 3, and 4</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+              <button
+                onClick={() => setShowChangeTrackModal(true)}
+                className="px-4 py-2.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-500 rounded-xl shadow-md shadow-indigo-950/30 transition duration-150 flex items-center gap-2 cursor-pointer"
+                id="choose-track-btn"
+              >
+                <Headphones className="h-4 w-4" />
+                Choose Track / Passage
+              </button>
+
+              <button
+                onClick={() => setShowTopicModal(true)}
+                className="px-3.5 py-2.5 text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-xl transition duration-150 flex items-center gap-1.5 cursor-pointer"
+                id="ai-topic-listening-btn"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                AI Topic
+              </button>
+            </div>
+          </div>
+
           {/* Practice Filters for Difficulty and Parts */}
           <div className="bg-[#0d0d0d] border border-zinc-800 rounded-2xl p-5 text-left space-y-4 shadow-xs" id="listening-filters-container">
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
@@ -623,7 +760,7 @@ export default function ListeningModule() {
               >
                 All Parts
               </button>
-              {[1, 2, 3].map((pNum) => (
+              {[1, 2, 3, 4].map((pNum) => (
                 <button
                   key={pNum}
                   onClick={() => setPartFilter(pNum)}
@@ -641,115 +778,39 @@ export default function ListeningModule() {
         </div>
       </div>
 
-      {/* Choice Buttons for Listening Passages & Questions */}
-      <div className="bg-[#0d0d0d] border border-zinc-800 rounded-2xl p-5 text-left space-y-3.5" id="listening-passages-list">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Select Listening Section & Questions:</h4>
-          {customAudioUrl && (
-            <span className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-bold">
-              Custom Audio Loaded
-            </span>
-          )}
-        </div>
-
-        {filteredMaterials.length === 0 ? (
-          <div className="bg-zinc-950/40 border border-dashed border-zinc-800 rounded-2xl p-8 text-center space-y-3" id="no-listening-matched">
-            <AlertTriangle className="h-8 w-8 text-indigo-400/80 mx-auto" />
-            <div className="space-y-1">
-              <p className="text-xs font-bold text-zinc-300">No listening tracks match your current filter selection.</p>
-              <p className="text-xs text-zinc-500 max-w-md mx-auto">
-                No matching preloaded materials. You can easily reset the filters or upload a custom practice audio file using the button above!
-              </p>
+      {/* Active Listening Track Bar */}
+      <div className="bg-[#0d0d0d] border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-left shadow-xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-indigo-400 shrink-0">
+            <Headphones className="h-4 w-4" />
+          </div>
+          <div className="truncate">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Active Track:</span>
+              <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                Part {listeningMaterial?.part || 1}
+              </span>
+              <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border ${
+                listeningMaterial?.difficulty === 'easy' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+              }`}>
+                {listeningMaterial?.difficulty === 'easy' ? "Band 6/7" : "Band 8/9"}
+              </span>
+              {(isCustomMode || customAudioUrl) && (
+                <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-indigo-600/30 text-indigo-300 border border-indigo-500/40">
+                  Custom Audio
+                </span>
+              )}
             </div>
-            <button
-              onClick={() => {
-                setDifficultyFilter('all');
-                setPartFilter('all');
-              }}
-              className="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition duration-150 cursor-pointer"
-            >
-              Show All Tracks
-            </button>
+            <h3 className="text-sm font-bold text-white truncate mt-0.5">{listeningMaterial?.title || "IELTS Listening Track"}</h3>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {isCustomMode && (
-              <button
-                onClick={() => {
-                  setIsCustomMode(true);
-                  setUserAnswers({});
-                  setIsSubmitted(false);
-                  setCustomAudioUrl(null);
-                  setCustomAudioName(null);
-                }}
-                className="px-4 py-3.5 text-xs text-left font-bold rounded-xl border border-indigo-500 bg-indigo-600 text-white shadow-lg shadow-indigo-950/30 transition duration-150 flex items-center gap-3 cursor-pointer"
-              >
-                <div className="w-6 h-6 rounded-lg bg-indigo-700 text-white flex items-center justify-center text-[10px] font-mono font-bold shrink-0">
-                  ✨
-                </div>
-                <div className="truncate flex-1">
-                  <p className="truncate font-bold text-white">{listeningMaterial.title}</p>
-                  <div className="flex items-center gap-1.5 mt-1 select-none">
-                    <span className="text-[8px] px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wider bg-white/20 text-white border border-white/10">
-                      {listeningMaterial.difficulty === 'easy' ? "Easy (Band 5/6)" : listeningMaterial.difficulty === 'medium' ? "Medium (Band 7)" : "Hard (Band 8/9)"}
-                    </span>
-                    <span className="text-[8px] px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wider bg-white/20 text-white border border-white/10">
-                      Part {listeningMaterial.part || 1}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            )}
-            {filteredMaterials.map((item, idx) => {
-              const isSelected = selectedMaterialId === item.id && !customAudioUrl && !isCustomMode;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setSelectedMaterialId(item.id);
-                    setUserAnswers({});
-                    setIsSubmitted(false);
-                    setCustomAudioUrl(null);
-                    setCustomAudioName(null);
-                    setIsCustomMode(false);
-                  }}
-                  className={`px-4 py-3.5 text-xs text-left font-bold rounded-xl border transition duration-150 flex items-center gap-3 cursor-pointer ${
-                    isSelected
-                      ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-950/30"
-                      : "bg-zinc-950/60 text-zinc-400 border-zinc-850 hover:text-zinc-200 hover:bg-zinc-900"
-                  }`}
-                >
-                  <div className={`w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-mono font-bold shrink-0 ${
-                    isSelected ? "bg-indigo-700 text-white" : "bg-zinc-900 text-zinc-500"
-                  }`}>
-                    L{idx + 1}
-                  </div>
-                  <div className="truncate flex-1">
-                    <p className={`truncate font-bold ${isSelected ? "text-white" : "text-zinc-300"}`}>{item.title}</p>
-                    <div className="flex items-center gap-1.5 mt-1 select-none">
-                      <span className={`text-[8px] px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wider ${
-                        isSelected 
-                          ? "bg-white/20 text-white border border-white/10" 
-                          : item.difficulty === 'easy'
-                          ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/15"
-                          : "bg-purple-500/10 text-purple-400 border border-purple-500/15"
-                      }`}>
-                        {item.difficulty === 'easy' ? "Easy (Band 6/7)" : "Advanced (Band 8/9)"}
-                      </span>
-                      <span className={`text-[8px] px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wider ${
-                        isSelected 
-                          ? "bg-white/20 text-white border border-white/10" 
-                          : "bg-zinc-800 text-zinc-400"
-                      }`}>
-                        Part {item.part}
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        </div>
+        <button
+          onClick={() => setShowChangeTrackModal(true)}
+          className="px-3.5 py-2 text-xs font-bold bg-zinc-900 hover:bg-zinc-850 text-indigo-300 border border-zinc-750 rounded-xl transition duration-150 flex items-center gap-1.5 shrink-0 cursor-pointer"
+        >
+          <Headphones className="h-3.5 w-3.5 text-indigo-400" />
+          <span>Change Track</span>
+        </button>
       </div>
 
       {isLoading ? (
@@ -768,13 +829,23 @@ export default function ListeningModule() {
         {/* Left pane: Audio Player Controls */}
         <div className="w-full md:w-[40%] shrink-0 min-w-0 space-y-6">
           <div className="bg-[#0d0d0d] border border-zinc-800 text-white rounded-3xl p-6 md:p-8 shadow-xl text-left space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center gap-2 flex-wrap">
               <span className="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded-full uppercase tracking-wider">
                 Practice Audio Player
               </span>
-              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-md uppercase">
-                Active Track
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowChangeTrackModal(true)}
+                  className="px-2.5 py-1 text-[11px] font-extrabold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-lg transition duration-150 flex items-center gap-1 cursor-pointer"
+                  title="Clear or switch current listening track"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  Change Track
+                </button>
+                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-md uppercase">
+                  Active
+                </span>
+              </div>
             </div>
 
             <div className="space-y-1">
@@ -982,33 +1053,72 @@ export default function ListeningModule() {
                     }`}
                   >
                     <div className="space-y-3">
-                      <p className="text-sm font-bold text-white leading-snug">
-                        {index + 1}. {q.questionText}
-                      </p>
-
-                      <div className="grid grid-cols-1 gap-2 mt-2">
-                        {q.options.map((opt) => {
-                          const letter = opt.trim().substring(0, 1).toUpperCase();
-                          const isSelected = userAns === letter;
-                          return (
-                            <button
-                              key={opt}
-                              disabled={isSubmitted}
-                              onClick={() => handleAnswerChange(q.id, letter)}
-                              className={`w-full text-left px-4 py-2.5 text-xs rounded-xl border font-medium transition duration-150 flex items-start justify-between gap-3 ${
-                                isSelected
-                                  ? "bg-indigo-600 border-indigo-600 text-white"
-                                  : "bg-zinc-900/60 border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 text-zinc-300"
-                              } ${isSubmitted ? "cursor-not-allowed" : "cursor-pointer"}`}
-                            >
-                              <span className="flex-1 min-w-0 break-words text-left">{opt}</span>
-                              {isSubmitted && letter === q.correctAnswer && (
-                                <span className="text-[9px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-sm shrink-0">Correct</span>
-                              )}
-                            </button>
-                          );
-                        })}
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 shrink-0">
+                            Q{index + 1}
+                          </span>
+                          {q.questionType && (
+                            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-indigo-950/80 text-indigo-300 border border-indigo-800/60 uppercase tracking-wider shrink-0">
+                              {getQuestionTypeLabel(q.questionType)}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm font-bold text-white leading-snug">
+                          {q.questionText}
+                        </p>
                       </div>
+
+                      {/* Diagram or map display if available */}
+                      {q.diagramUrl && (
+                        <div className="my-2">
+                          <img src={q.diagramUrl} alt="Plan/Map Diagram" className="w-full max-w-md rounded-xl border border-zinc-800 object-cover shadow-sm" />
+                        </div>
+                      )}
+
+                      {/* Word limit constraint notice */}
+                      {q.maxWords && (
+                        <div className="text-[11px] font-bold text-amber-400 bg-amber-950/40 border border-amber-800/40 px-2.5 py-1 rounded-lg w-fit italic">
+                          * {q.maxWords}
+                        </div>
+                      )}
+
+                      {q.options && q.options.length > 0 ? (
+                        <div className="grid grid-cols-1 gap-2 mt-2">
+                          {q.options.map((opt, optIdx) => {
+                            const letter = opt.trim().substring(0, 1).toUpperCase();
+                            const isSelected = (userAns || "").trim().toUpperCase() === letter || (userAns || "").trim().toUpperCase() === opt.trim().toUpperCase();
+                            return (
+                              <button
+                                key={opt}
+                                disabled={isSubmitted}
+                                onClick={() => handleAnswerChange(q.id, letter.length === 1 ? letter : opt)}
+                                className={`w-full text-left px-4 py-2.5 text-xs rounded-xl border font-medium transition duration-150 flex items-start justify-between gap-3 ${
+                                  isSelected
+                                    ? "bg-indigo-600 border-indigo-600 text-white"
+                                    : "bg-zinc-900/60 border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 text-zinc-300"
+                                } ${isSubmitted ? "cursor-not-allowed" : "cursor-pointer"}`}
+                              >
+                                <span className="flex-1 min-w-0 break-words text-left">{opt}</span>
+                                {isSubmitted && (letter === q.correctAnswer || opt === q.correctAnswer) && (
+                                  <span className="text-[9px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-sm shrink-0">Correct</span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="mt-2">
+                          <input
+                            type="text"
+                            disabled={isSubmitted}
+                            value={userAns || ""}
+                            onChange={(e) => handleAnswerChange(q.id, e.target.value)}
+                            placeholder={q.inputPlaceholder || "Type answer here..."}
+                            className="w-full px-4 py-2.5 bg-zinc-950 border border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl text-xs text-zinc-100 placeholder-zinc-500 outline-hidden font-medium"
+                          />
+                        </div>
+                      )}
 
                       {/* Score correction labels */}
                       {isSubmitted && (
@@ -1408,39 +1518,84 @@ export default function ListeningModule() {
                         }`}
                       >
                         <div className="space-y-3">
-                          <p className="text-sm font-bold text-white leading-snug">
-                            Q{q.questionNumber}. {q.questionText}
-                          </p>
-
-                          <div className="grid grid-cols-1 gap-2 mt-2">
-                            {q.options?.map((opt) => {
-                              const letter = opt.trim().substring(0, 1).toUpperCase();
-                              const isSelected = uAns === letter;
-                              return (
-                                <button
-                                  key={opt}
-                                  disabled={mockSubmitted}
-                                  onClick={() => {
-                                    if (mockSubmitted) return;
-                                    setMockUserAnswers(prev => ({
-                                      ...prev,
-                                      [q.questionNumber]: letter
-                                    }));
-                                  }}
-                                  className={`w-full text-left px-4 py-2.5 text-xs rounded-xl border font-medium transition duration-150 flex items-start justify-between gap-3 ${
-                                    isSelected
-                                      ? "bg-indigo-600 border-indigo-600 text-white"
-                                      : "bg-zinc-900/60 border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 text-zinc-300"
-                                  } ${mockSubmitted ? "cursor-not-allowed" : "cursor-pointer"}`}
-                                >
-                                  <span className="flex-1 min-w-0 break-words text-left">{opt}</span>
-                                  {mockSubmitted && letter === q.correctAnswer && (
-                                    <span className="text-[9px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-sm shrink-0">Correct</span>
-                                  )}
-                                </button>
-                              );
-                            })}
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 shrink-0">
+                                Q{q.questionNumber}
+                              </span>
+                              {q.questionType && (
+                                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-indigo-950/80 text-indigo-300 border border-indigo-800/60 uppercase tracking-wider shrink-0">
+                                  {getQuestionTypeLabel(q.questionType)}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-sm font-bold text-white leading-snug">
+                              {q.questionText}
+                            </p>
                           </div>
+
+                          {/* Diagram or map display if available */}
+                          {q.diagramUrl && (
+                            <div className="my-2">
+                              <img src={q.diagramUrl} alt="Plan/Map Diagram" className="w-full max-w-md rounded-xl border border-zinc-800 object-cover shadow-sm" />
+                            </div>
+                          )}
+
+                          {/* Word limit constraint notice */}
+                          {q.maxWords && (
+                            <div className="text-[11px] font-bold text-amber-400 bg-amber-950/40 border border-amber-800/40 px-2.5 py-1 rounded-lg w-fit italic">
+                              * {q.maxWords}
+                            </div>
+                          )}
+
+                          {q.options && q.options.length > 0 ? (
+                            <div className="grid grid-cols-1 gap-2 mt-2">
+                              {q.options.map((opt) => {
+                                const letter = opt.trim().substring(0, 1).toUpperCase();
+                                const isSelected = (uAns || "").trim().toUpperCase() === letter || (uAns || "").trim().toUpperCase() === opt.trim().toUpperCase();
+                                return (
+                                  <button
+                                    key={opt}
+                                    disabled={mockSubmitted}
+                                    onClick={() => {
+                                      if (mockSubmitted) return;
+                                      setMockUserAnswers(prev => ({
+                                        ...prev,
+                                        [q.questionNumber]: letter.length === 1 ? letter : opt
+                                      }));
+                                    }}
+                                    className={`w-full text-left px-4 py-2.5 text-xs rounded-xl border font-medium transition duration-150 flex items-start justify-between gap-3 ${
+                                      isSelected
+                                        ? "bg-indigo-600 border-indigo-600 text-white"
+                                        : "bg-zinc-900/60 border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 text-zinc-300"
+                                    } ${mockSubmitted ? "cursor-not-allowed" : "cursor-pointer"}`}
+                                  >
+                                    <span className="flex-1 min-w-0 break-words text-left">{opt}</span>
+                                    {mockSubmitted && (letter === q.correctAnswer || opt === q.correctAnswer) && (
+                                      <span className="text-[9px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-sm shrink-0">Correct</span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="mt-2">
+                              <input
+                                type="text"
+                                disabled={mockSubmitted}
+                                value={uAns || ""}
+                                onChange={(e) => {
+                                  if (mockSubmitted) return;
+                                  setMockUserAnswers(prev => ({
+                                    ...prev,
+                                    [q.questionNumber]: e.target.value
+                                  }));
+                                }}
+                                placeholder={q.inputPlaceholder || "Type answer here..."}
+                                className="w-full px-4 py-2.5 bg-zinc-950 border border-zinc-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl text-xs text-zinc-100 placeholder-zinc-500 outline-hidden font-medium"
+                              />
+                            </div>
+                          )}
 
                           {/* Score corrections */}
                           {mockSubmitted && (
@@ -1589,6 +1744,218 @@ export default function ListeningModule() {
                   </button>
                 </div>
               </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL: PASTE LISTENING TRANSCRIPT */}
+      <AnimatePresence>
+        {showPasteModal && (
+          <div className="fixed inset-0 bg-[#0a0a0a]/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-[#121212] rounded-3xl p-6 md:p-8 w-full max-w-2xl shadow-2xl text-left border border-zinc-800 space-y-4"
+            >
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="text-lg font-bold text-white">Paste Listening Transcript</h3>
+                  <p className="text-xs text-zinc-400">Paste any dialog or lecture transcript, and Gemini will generate proportional questions with audio narration script.</p>
+                </div>
+                <button onClick={() => setShowPasteModal(false)} className="text-zinc-500 hover:text-white text-lg cursor-pointer">✕</button>
+              </div>
+
+              <form onSubmit={handleUploadCustomTranscript} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-zinc-300">Assign to Listening Part</label>
+                  <div className="grid grid-cols-4 gap-2">
+                    {[1, 2, 3, 4].map((pNum) => (
+                      <button
+                        key={pNum}
+                        type="button"
+                        onClick={() => setCustomPart(pNum)}
+                        className={`py-2 text-xs font-bold rounded-xl border transition cursor-pointer ${
+                          customPart === pNum
+                            ? "bg-indigo-600 border-indigo-500 text-white shadow-md"
+                            : "bg-zinc-950 text-zinc-400 border-zinc-800 hover:bg-zinc-900 hover:text-zinc-200"
+                        }`}
+                      >
+                        Part {pNum}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-zinc-300">Transcript Body Text</label>
+                  <textarea
+                    required
+                    rows={10}
+                    placeholder="Paste listening dialogue or academic lecture transcript here..."
+                    value={customTranscriptText}
+                    onChange={(e) => setCustomTranscriptText(e.target.value)}
+                    className="w-full p-4 text-sm bg-[#0d0d0d] border border-zinc-800 rounded-xl text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/25 leading-relaxed font-normal"
+                  />
+                  {customTranscriptText.trim() && (
+                    <p className="text-[11px] text-indigo-400 font-mono font-semibold">
+                      📊 Word Count: {customTranscriptText.trim().split(/\s+/).length} words → Generating ~{Math.min(10, Math.max(5, Math.round(customTranscriptText.trim().split(/\s+/).length / 70)))} proportional questions
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowPasteModal(false)}
+                    className="px-4 py-2 text-xs font-bold text-zinc-400 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 rounded-xl transition cursor-pointer flex items-center gap-1"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 border border-indigo-500 text-white rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Create Questions
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL: CHOOSE / CHANGE LISTENING TRACK */}
+      <AnimatePresence>
+        {showChangeTrackModal && (
+          <div className="fixed inset-0 bg-[#0a0a0a]/85 backdrop-blur-md flex items-center justify-center p-4 z-50">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-[#121212] rounded-3xl p-6 md:p-8 w-full max-w-2xl shadow-2xl text-left border border-zinc-800 space-y-6 max-h-[85vh] flex flex-col"
+            >
+              <div className="flex justify-between items-start shrink-0">
+                <div>
+                  <h3 className="text-xl font-extrabold text-white flex items-center gap-2">
+                    <Headphones className="h-5 w-5 text-indigo-400" />
+                    Choose IELTS Listening Track / Passage
+                  </h3>
+                  <p className="text-xs text-zinc-400 mt-1">Select from our library of audio tracks (Part 1 to Part 4) or generate custom scripts.</p>
+                </div>
+                <button onClick={() => setShowChangeTrackModal(false)} className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-zinc-850 transition cursor-pointer">✕</button>
+              </div>
+
+              {/* Action Tabs Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 bg-zinc-950 border border-zinc-850 rounded-2xl shrink-0 text-xs">
+                <span className="text-zinc-400 font-bold px-3 uppercase tracking-wider text-[10px]">Select Source:</span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => {
+                      setShowChangeTrackModal(false);
+                      setShowPasteModal(true);
+                    }}
+                    className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-indigo-400" />
+                    <span>Paste Script</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowChangeTrackModal(false);
+                      setShowTopicModal(true);
+                    }}
+                    className="px-3 py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>AI Topic</span>
+                  </button>
+                  <label className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer">
+                    <Send className="h-3.5 w-3.5 text-amber-400 rotate-45" />
+                    <span>.txt Import</span>
+                    <input type="file" accept=".txt" onChange={(e) => { handleFileImport(e); setShowChangeTrackModal(false); }} className="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              {/* Listening Tracks List */}
+              <div className="space-y-3 overflow-y-auto pr-1 scrollbar-thin flex-1">
+                <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                  <span>Available IELTS Listening Tracks</span>
+                  <span className="bg-zinc-850 text-indigo-400 px-2 py-0.5 rounded-md text-[10px]">{SAMPLE_LISTENING_MATERIALS.length} Tracks</span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3">
+                  {SAMPLE_LISTENING_MATERIALS.map((m) => {
+                    const isCurrent = !isCustomMode && selectedMaterialId === m.id;
+                    return (
+                      <div
+                        key={m.id}
+                        className={`p-4 rounded-2xl border transition text-left flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+                          isCurrent
+                            ? "bg-indigo-950/20 border-indigo-500/60 ring-1 ring-indigo-500/30"
+                            : "bg-zinc-950/70 hover:bg-zinc-900 border-zinc-850 hover:border-zinc-700"
+                        }`}
+                      >
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                              Part {m.part}
+                            </span>
+                            <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md border ${
+                              m.difficulty === 'easy' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                            }`}>
+                              {m.difficulty}
+                            </span>
+                            <span className="text-[10px] font-mono text-zinc-400">
+                              {m.questions.length} Questions
+                            </span>
+                          </div>
+                          <h4 className="text-sm font-bold text-white truncate">{m.title}</h4>
+                          {m.audioScript && (
+                            <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed font-serif">
+                              {m.audioScript.slice(0, 140)}...
+                            </p>
+                          )}
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            setSelectedMaterialId(m.id);
+                            setIsCustomMode(false);
+                            setUserAnswers({});
+                            setIsSubmitted(false);
+                            setCustomAudioUrl(null);
+                            setCustomAudioName(null);
+                            setShowChangeTrackModal(false);
+                          }}
+                          disabled={isCurrent}
+                          className={`px-4 py-2 rounded-xl text-xs font-bold transition shrink-0 cursor-pointer ${
+                            isCurrent
+                              ? "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 opacity-80 cursor-default"
+                              : "bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-500 shadow-md hover:scale-102"
+                          }`}
+                        >
+                          {isCurrent ? "Active Track" : "Select Track"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-3 border-t border-zinc-900 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowChangeTrackModal(false)}
+                  className="px-5 py-2 text-xs font-bold text-zinc-300 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-xl transition cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </motion.div>
           </div>
         )}
